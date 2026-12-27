@@ -18,14 +18,14 @@ import java.net.*;
 import org.json.*;
 
 public class Home extends Activity implements LocationListener {
- Options options; SharedPreferences p; AudioManager audio; LocationManager gps; Handler h=new Handler();
+ Weather forecast;Options options; SharedPreferences p; AudioManager audio; LocationManager gps; Handler h=new Handler();
  LinearLayout base,side; TextView weather,route,song,level,play;
- Dial dial; int fg,bg,page,unit,volMax; boolean live,busy,tracking;
- MediaController player; Trips trips;boolean daily;TextView record; long fix,attempt; float accuracy,speed=-1;
+ Dial dial; int fg,bg,page,unit,volMax; boolean live,tracking;
+ MediaController player; Trips trips;boolean daily;TextView record; long fix; float accuracy,speed=-1;
  static final int MUSIC=AudioManager.STREAM_MUSIC;
  public void onCreate(Bundle b){
   super.onCreate(b);p=getSharedPreferences("dashboard",0);
-  trips=Trips.get(this);options=new Options(this);options.applyBrightness(p.getInt("brightness",-1));
+  forecast=new Weather(this);trips=Trips.get(this);options=new Options(this);options.applyBrightness(p.getInt("brightness",-1));
   audio=getSystemService(AudioManager.class);gps=getSystemService(LocationManager.class);
   volMax=Math.max(1,audio.getStreamMaxVolume(MUSIC));setVolumeControlStream(MUSIC);
   base=new LinearLayout(this);setContentView(base);
@@ -85,7 +85,7 @@ public class Home extends Activity implements LocationListener {
   fg=options.day()?Color.BLACK:Color.WHITE;bg=~fg|0xff000000;
   base.removeAllViews();base.setBackgroundColor(bg);base.setOrientation(1);
   LinearLayout top=row(base,2.8f,false);
-  header(top,"cloud","Weather",this::weatherPrompt);
+  header(top,"cloud","Weather",forecast::prompt);
   TextClock clock=new TextClock(this);clock.setTextColor(fg);clock.setGravity(17);clock.setTextSize(0,unit*1.25f);clock.setFormat12Hour(flag("clock24")?"HH:mm":"h:mm a");clock.setFormat24Hour(clock.getFormat12Hour());add(top,clock,1);
   header(top,"sliders","Settings",()->panel(page==1?0:1));
   header(top,"trip","Trip",()->panel(page==2?0:2));line(base);
@@ -181,7 +181,7 @@ public class Home extends Activity implements LocationListener {
    eta=label(side,"",.62f,1.05f,route::performClick);plain(eta);eta.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);eta.setMaxLines(1);
    line(side);
    source=label(side,"MUSIC",.65f,.9f,null);source.setGravity(Gravity.START|Gravity.BOTTOM);source.setLetterSpacing(.14f);source.setTypeface(Typeface.DEFAULT_BOLD);
-   song=label(side,"",1.4f,1.14f,()->{if(player==null)access();else try{player.getSessionActivity().send();}catch(Exception e){apps(-1);}});
+   song=label(side,"",1.4f,1.14f,()->{if(player==null){if(song.getText().toString().startsWith("No active"))apps(-1);else access();}else try{player.getSessionActivity().send();}catch(Exception e){apps(-1);}});
    plain(song);song.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
    LinearLayout controls=row(side,1.08f,false);
    label(controls,"Ⅰ◀",1,1.3f,()->control(-1)).setContentDescription("Previous");
@@ -206,8 +206,7 @@ public class Home extends Activity implements LocationListener {
   shownRoute=raw;
   String[] parts=raw.split("\n",2);
   String title=parts[0],detail=parts.length>1?parts[1]:"";
-  String lower=(title+" "+detail).toLowerCase(Locale.ROOT).trim();
-  String arrow=lower.matches("^(?:.{0,16} )?turn left\\b.*")?"left":lower.matches("^(?:.{0,16} )?turn right\\b.*")?"right":lower.matches("^(?:.{0,16} )?exit right\\b.*")?"exitright":"waze";
+  String arrow=raw.isEmpty()?"waze":Maneuver.icon(title,detail);
   route.setCompoundDrawables(symbol(arrow,unit*4),null,null,null);
   if(raw.isEmpty())headline(route,"Open navigation","",1.84f);
   else headline(route,title,detail,title.length()>12?1.45f:2.38f);
@@ -226,12 +225,16 @@ public class Home extends Activity implements LocationListener {
     if(m!=null){MediaDescription d=m.getDescription();if(d.getTitle()!=null)info=d.getTitle()+(d.getSubtitle()==null?"":"\n"+d.getSubtitle());}}
   }catch(RuntimeException ignored){}
   String[] parts=info.split("\n",2);
-  showText(source,player==null?"MEDIA":"NOW PLAYING");
+  showText(source,player==null?"MEDIA":on?"NOW PLAYING":"PAUSED");
   headline(song,parts[0],parts.length>1?parts[1]:"",1.72f);
-  play.setContentDescription(on?"Pause":"Play");showText(play,on?"Ⅱ":"▶");
+  if(!android.text.TextUtils.equals(play.getContentDescription(),on?"Pause":"Play"))play.setContentDescription(on?"Pause":"Play");showText(play,on?"Ⅱ":"▶");
  }
  void control(int i){
-  if(player==null){if(song.getText().toString().startsWith("No active"))toast("Start playback in a media app first");else access();return;}
+  if(player==null){
+    int key=i<0?KeyEvent.KEYCODE_MEDIA_PREVIOUS:i>0?KeyEvent.KEYCODE_MEDIA_NEXT:KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
+    try{audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,key));audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP,key));}catch(Exception e){toast("No compatible player");}
+    return;
+  }
   try{MediaController.TransportControls t=player.getTransportControls();if(i<0)t.skipToPrevious();else if(i>0)t.skipToNext();else if(playing(player))t.pause();else t.play();}catch(Exception e){toast("Player unavailable");}
  }
  void change(int delta){set(audio.getStreamVolume(MUSIC)+delta);}
@@ -258,15 +261,18 @@ public class Home extends Activity implements LocationListener {
   boolean ring;
   public boolean onTouchEvent(MotionEvent e){
    float x=e.getX()-getWidth()/2f,y=e.getY()-getHeight()*.565f,t=(float)Math.atan2(y,x);
-   if(e.getAction()==0){ring=Math.hypot(x,y)>.7*Math.min(getWidth()*.44,getHeight()*.5);angle=t;value=audio.getStreamVolume(MUSIC);}
+   if(e.getAction()==0){
+    double radius=Math.hypot(x,y)/Math.min(getWidth()*.44,getHeight()*.5);
+    if(radius>1.24)return false;
+    ring=radius>.7;angle=t;value=audio.getStreamVolume(MUSIC);}
    if(!ring)return super.onTouchEvent(e);
-   if(e.getAction()==2){float d=t-angle;angle=t;value=Math.max(0,Math.min(volMax,value+(float)Math.atan2(Math.sin(d),Math.cos(d))*volMax/4.712f));if(Math.round(value)!=audio.getStreamVolume(MUSIC))set(Math.round(value));}
+   if(e.getAction()==2){if(Math.hypot(x,y)<getHeight()*.26){angle=t;return true;}float d=t-angle;angle=t;value=Math.max(0,Math.min(volMax,value+(float)Math.atan2(Math.sin(d),Math.cos(d))*volMax/4.712f));if(Math.round(value)!=audio.getStreamVolume(MUSIC))set(Math.round(value));}
    return true;
   }
  }
  long now(){return SystemClock.elapsedRealtime();}
  int convert(float ms){return Math.round(ms*(flag("km")?3.6f:2.236936f));}
- float pref(String k){return p.getFloat(k,0);}
+ 
  void listen(){
   if(live&&permitted()&&!tracking)try{gps.requestLocationUpdates("gps",1000,0,this);tracking=true;}catch(Exception e){toast("No GPS provider");}
  }
@@ -284,37 +290,17 @@ public class Home extends Activity implements LocationListener {
   accuracy=l.getAccuracy();speed=l.hasSpeed()&&Float.isFinite(l.getSpeed())?l.getSpeed():-1;
   fix=l.getElapsedRealtimeNanos()/1000000;
   if(!Recorder.active)trips.record(l);
-  if(flag("weather")&&System.currentTimeMillis()-p.getLong("stamp",0)>1800000&&(attempt==0||now()-attempt>300000)&&!busy)fetch(l);
+  forecast.onFix(l);
  }
  public void onStatusChanged(String s,int i,Bundle b){}
  public void onProviderEnabled(String s){}
  public void onProviderDisabled(String s){speed=-1;trips.gap();}
- void weatherPrompt(){
-  new AlertDialog.Builder(this).setTitle("Weather · Open-Meteo").setMessage(flag("weather")?"Temperature updates every 30 minutes with a GPS fix. Disable to clear the cache.":"Send approximate coordinates rounded to 0.1° to Open-Meteo for temperature? Requires GPS and internet.").setPositiveButton(flag("weather")?"Disable":"Enable",(d,i)->{
-   p.edit().remove("stamp").remove("temp").apply();attempt=0;flip("weather");if(flag("weather")&&!permitted())locate();
-  }).setNegativeButton("Cancel",null).show();
- }
- void fetch(Location l){
-  attempt=now();busy=true;
-  String url=String.format(Locale.US,"https://api.open-meteo.com/v1/forecast?latitude=%.1f&longitude=%.1f&current=temperature_2m",l.getLatitude(),l.getLongitude());
-  new Thread(()->{
-   HttpURLConnection c=null;
-   try{
-    c=(HttpURLConnection)new URL(url).openConnection();c.setConnectTimeout(7000);c.setReadTimeout(7000);
-    try(Scanner sc=new Scanner(c.getInputStream(),"UTF-8")){
-     float temp=(float)new JSONObject(sc.useDelimiter("\\A").next()).getJSONObject("current").getDouble("temperature_2m");
-     h.post(()->{if(flag("weather"))p.edit().putFloat("temp",temp).putLong("stamp",System.currentTimeMillis()).apply();});
-    }
-   }catch(Exception ignored){}finally{if(c!=null)c.disconnect();h.post(()->busy=false);}
-  }).start();
- }
  void update(){
   if(dial==null||unit==0)return;
   if((fg==Color.BLACK)!=options.day()){layout();return;}
   if(now()-fix>5000)speed=-1;
   volume();
-  float temp=pref("temp");
-  showText(weather,!flag("weather")?"Weather":!p.contains("stamp")?"Weather —":Math.round(flag("km")?temp:temp*1.8+32)+(flag("km")?"°C":"°F")+(System.currentTimeMillis()-p.getLong("stamp",0)>3600000?" · old":""));
+  showText(weather,forecast.label());
   if(route!=null){navigation();media();}
   if(page==2){
    trips.rollover();
