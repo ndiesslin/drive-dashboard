@@ -1,0 +1,147 @@
+package local.drive.dashboard;
+
+import android.app.*;
+import android.content.*;
+import android.content.pm.*;
+import android.provider.Settings;
+import android.widget.*;
+import java.util.*;
+
+final class Options {
+ final Home home;
+ final SharedPreferences p;
+ Options(Home a){home=a;p=a.p;}
+
+ static boolean daytime(int minute,int start,int end){
+  return start<end ? minute>=start && minute<end : minute>=start || minute<end;
+ }
+ boolean day(){
+  if(!home.flag("auto"))return home.flag("day");
+  Calendar c=Calendar.getInstance();
+  return daytime(c.get(Calendar.HOUR_OF_DAY)*60+c.get(Calendar.MINUTE),p.getInt("sunrise",420),p.getInt("sunset",1140));
+ }
+ void manual(){
+  p.edit().putBoolean("day",!day()).putBoolean("auto",false).apply();
+  home.layout();
+ }
+ String time(int m){return String.format(Locale.US,"%02d:%02d",m/60,m%60);}
+ void chooseTime(boolean start,int day){
+  int m=start?p.getInt("sunrise",420):p.getInt("sunset",1140);
+  TimePickerDialog dialog=new TimePickerDialog(home,(v,h,min)->{
+   int t=h*60+min;
+   if(start)chooseTime(false,t);
+   else if(t==day)home.toast("Pick different times for light and dark");
+   else{
+    p.edit().putInt("sunrise",day).putInt("sunset",t).putBoolean("auto",true).apply();
+    home.layout();
+   }
+  },m/60,m%60,true);
+  dialog.setTitle(start?"Light mode starts":"Dark mode starts");dialog.show();
+ }
+ void display(){
+  String[] entries={"Light","Dark","Schedule · "+time(p.getInt("sunrise",420))+" – "+time(p.getInt("sunset",1140))};
+  new AlertDialog.Builder(home).setTitle("Display mode").setSingleChoiceItems(entries,home.flag("auto")?2:day()?0:1,(d,i)->{
+   d.dismiss();
+   if(i==2)chooseTime(true,0);
+   else{p.edit().putBoolean("day",i==0).putBoolean("auto",false).apply();home.layout();}
+  }).show();
+ }
+ void brightness(){
+  SeekBar bar=new SeekBar(home);bar.setMax(100);
+  bar.setProgress(p.getInt("brightness",100));
+  bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+   public void onProgressChanged(SeekBar b,int x,boolean user){applyBrightness(x);}
+   public void onStartTrackingTouch(SeekBar b){}
+   public void onStopTrackingTouch(SeekBar b){}
+  });
+  new AlertDialog.Builder(home).setTitle("Dashboard brightness").setView(bar)
+    .setPositiveButton("Save",(d,i)->p.edit().putInt("brightness",bar.getProgress()).apply())
+    .setNeutralButton("Use system",(d,i)->p.edit().remove("brightness").apply())
+    .setNegativeButton("Cancel",null).setOnDismissListener(d->applyBrightness(p.getInt("brightness",-1))).show();
+ }
+ void applyBrightness(int value){
+  android.view.WindowManager.LayoutParams lp=home.getWindow().getAttributes();
+  lp.screenBrightness=value<0?-1:Math.max(.08f,value/100f);home.getWindow().setAttributes(lp);
+ }
+ void menu(){
+  String[] items={"Device diagnostics","Display mode · "+(home.flag("auto")?"scheduled":day()?"light":"dark"),
+   "Startup app · "+startName(),"Navigation app · "+appName("maps","System"),
+   "Back up settings","Restore settings",
+   "Driver side · "+(home.flag("right")?"right":"left"),
+   "Clock · "+(home.flag("clock24")?"24 hour":"12 hour"),
+   "Low memory mode · "+(home.flag("lite")?"on":"off"),
+   "Android settings"};
+  new AlertDialog.Builder(home).setTitle("Preferences").setItems(items,(d,i)->{
+   switch(i){
+    case 0:Support.report(home);break;
+    case 1:display();break;
+    case 2:home.apps(-2);break;
+    case 3:home.apps(-3);break;
+    case 4:Support.choose(home,Support.SAVE);break;
+    case 5:Support.choose(home,Support.LOAD);break;
+    case 6:home.flip("right");break;
+    case 7:home.flip("clock24");break;
+    case 8:home.flip("lite");home.toast(home.flag("lite")?"Slower updates and hourly weather":"Standard refresh rates");break;
+    case 9:home.start(new Intent(Settings.ACTION_SETTINGS));break;
+   }
+  }).show();
+ }
+ String appName(String key,String fallback){
+  ComponentName c=ComponentName.unflattenFromString(p.getString(key,""));
+  if(c!=null)try{return home.getPackageManager().getActivityInfo(c,0).loadLabel(home.getPackageManager()).toString();}catch(Exception ignored){}
+  return fallback;
+ }
+ String startName(){return appName("startup","None");}
+ int boot(){return Settings.Global.getInt(home.getContentResolver(),Settings.Global.BOOT_COUNT,-1);}
+ void startup(){
+  if(!home.getIntent().hasCategory(Intent.CATEGORY_HOME))return;
+  int current=boot();
+  if(current<0||current==p.getInt("started",-1))return;
+  ComponentName c=ComponentName.unflattenFromString(p.getString("startup",""));
+  if(c==null||!home.available(c))return;
+  p.edit().putInt("started",current).apply();
+  home.toast("Opening "+startName()+" in 5 seconds. Touch to cancel.");
+  home.h.postDelayed(launch,5000);
+ }
+ final Runnable launch=this::open;
+ void open(){
+  if(!home.live||!home.hasWindowFocus())return;
+  ComponentName c=ComponentName.unflattenFromString(p.getString("startup",""));
+  if(home.available(c))home.launch(c);
+ }
+ void drawer(int slot){
+  PackageManager pm=home.getPackageManager();
+  List<ResolveInfo> list=new ArrayList<>(pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0));
+  list.removeIf(r->!r.activityInfo.exported||r.activityInfo.packageName.equals(home.getPackageName()));
+  list.sort(new ResolveInfo.DisplayNameComparator(pm));
+  AlertDialog dialog=new AlertDialog.Builder(home).setTitle(slot>=0?"Pin an app":slot==-2?"Open after boot":slot==-3?"Navigation app":"Apps")
+    .setNegativeButton("Close",null).create();
+  GridView grid=new GridView(home);grid.setNumColumns(4);grid.setBackgroundColor(home.bg);
+  grid.setAdapter(new BaseAdapter(){
+   public int getCount(){return list.size()+(slot==-1?0:1);}
+   public Object getItem(int i){return i<list.size()?list.get(i):null;}
+   public long getItemId(int i){return i;}
+   public android.view.View getView(int i,android.view.View recycled,android.view.ViewGroup group){
+    TextView t=recycled==null?new TextView(home):(TextView)recycled;
+    String title=i<list.size()?list.get(i).loadLabel(pm).toString():slot>=0?"Clear slot":slot==-2?"None":"System";
+    t.setGravity(17);t.setText(title);t.setTextColor(home.fg);t.setMaxLines(2);
+    t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+    home.icon(t,title);home.plain(t);
+    t.setLayoutParams(new AbsListView.LayoutParams(-1,home.unit*6));
+    return t;
+   }
+  });
+  grid.setOnItemClickListener((parent,v,i,id)->{
+   ComponentName c=null;
+   if(i<list.size()){ActivityInfo a=list.get(i).activityInfo;c=new ComponentName(a.packageName,a.name);}
+   dialog.dismiss();
+   if(slot==-1){home.launch(c);return;}
+   String key=slot>=0?"pin"+slot:slot==-2?"startup":"maps";
+   SharedPreferences.Editor e=p.edit().putString(key,c==null?"":c.flattenToString());
+   if(slot==-2){e.putInt("started",boot());home.toast(c==null?"Startup disabled":"Opens once after reboot when set as Home");}
+   e.apply();home.layout();
+  });
+  dialog.setView(grid);dialog.show();
+  dialog.getWindow().setLayout((int)(home.base.getWidth()*.91),(int)(home.base.getHeight()*.94));
+ }
+}

@@ -18,13 +18,14 @@ import java.net.*;
 import org.json.*;
 
 public class Home extends Activity implements LocationListener {
- SharedPreferences p; AudioManager audio; LocationManager gps; Handler h=new Handler();
+ Options options; SharedPreferences p; AudioManager audio; LocationManager gps; Handler h=new Handler();
  LinearLayout base,side; TextView weather,route,song,level,play;
  Dial dial; int fg,bg,page,unit,volMax; boolean live,busy,tracking;
  MediaController player; Location last; long fix,attempt; float accuracy,speed=-1;
  static final int MUSIC=AudioManager.STREAM_MUSIC;
  public void onCreate(Bundle b){
   super.onCreate(b);p=getSharedPreferences("dashboard",0);
+  options=new Options(this);options.applyBrightness(p.getInt("brightness",-1));
   audio=getSystemService(AudioManager.class);gps=getSystemService(LocationManager.class);
   volMax=Math.max(1,audio.getStreamMaxVolume(MUSIC));setVolumeControlStream(MUSIC);
   base=new LinearLayout(this);setContentView(base);
@@ -81,11 +82,11 @@ public class Home extends Activity implements LocationListener {
  }
  void layout(){
   if(unit==0)return;
-  fg=flag("day")?Color.BLACK:Color.WHITE;bg=~fg|0xff000000;
+  fg=options.day()?Color.BLACK:Color.WHITE;bg=~fg|0xff000000;
   base.removeAllViews();base.setBackgroundColor(bg);base.setOrientation(1);
   LinearLayout top=row(base,2.8f,false);
   header(top,"cloud","Weather",this::weatherPrompt);
-  TextClock clock=new TextClock(this);clock.setTextColor(fg);clock.setGravity(17);clock.setTextSize(0,unit*1.25f);add(top,clock,1);
+  TextClock clock=new TextClock(this);clock.setTextColor(fg);clock.setGravity(17);clock.setTextSize(0,unit*1.25f);clock.setFormat12Hour(flag("clock24")?"HH:mm":"h:mm a");clock.setFormat24Hour(clock.getFormat12Hour());add(top,clock,1);
   header(top,"sliders","Settings",()->panel(page==1?0:1));
   header(top,"trip","Trip",()->panel(page==2?0:2));line(base);
   LinearLayout main=row(base,21,false),left=row(main,1,true);
@@ -94,12 +95,12 @@ public class Home extends Activity implements LocationListener {
   r.setGravity(Gravity.CENTER);r.setMinimumHeight((int)(unit*3.25f));
   int pad=(int)(base.getWidth()*.1);r.setPadding(pad,0,pad,0);
   round(r,"−",-1);level=label(r,"",1,1.25f,this::mute);plain(level);level.setTypeface(Typeface.DEFAULT_BOLD);round(r,"+",1);
-  side=row(main,1,true);side.setPadding(unit/2,unit/2,unit*2,unit/2);panel(page);
+  side=row(main,1,true);if(flag("right")){main.removeView(left);main.addView(left);}side.setPadding(unit/2,unit/2,unit*2,unit/2);panel(page);
   LinearLayout dock=row(base,5.45f,false);
   dock.setPadding(unit,unit/3,unit,unit/2);
   for(int i=0;i<4;i++){
    final int slot=i;ComponentName c=pin(i);String title="Pin";
-   try{if(c!=null)title=getPackageManager().getActivityInfo(c,0).loadLabel(getPackageManager()).toString();}catch(Exception e){c=null;}
+   try{if(!available(c))c=null;else title=getPackageManager().getActivityInfo(c,0).loadLabel(getPackageManager()).toString();}catch(Exception e){c=null;}
    final ComponentName app=c;
    TextView t=label(dock,title,1,1,()->{if(app==null)apps(slot);else launch(app);});
    icon(t,title);t.setMaxLines(1);t.setOnLongClickListener(v->{apps(slot);return true;});
@@ -130,27 +131,10 @@ public class Home extends Activity implements LocationListener {
   super.onActivityResult(request,result,data);
   if(result==RESULT_OK&&data!=null)Support.complete(this,request,data.getData());
  }
- void preferences(){
-  String[] items={"Device diagnostics","Back up settings","Restore settings","Android settings"};
-  new AlertDialog.Builder(this).setTitle("Preferences").setItems(items,(d,i)->{
-   switch(i){
-    case 0: Support.report(this);break;
-    case 1: Support.choose(this,Support.SAVE);break;
-    case 2: Support.choose(this,Support.LOAD);break;
-    case 3: start(new Intent(Settings.ACTION_SETTINGS));break;
-   }
-  }).show();
- }
- void apps(int slot){
-  PackageManager pm=getPackageManager();
-  List<ResolveInfo> list=new ArrayList<>(pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0));
-  list.removeIf(r->r.activityInfo.packageName.equals(getPackageName()));list.sort(new ResolveInfo.DisplayNameComparator(pm));
-  ArrayList<String> titles=new ArrayList<>();for(ResolveInfo r:list)titles.add(r.loadLabel(pm).toString());
-  if(slot>=0)titles.add("Clear slot");
-  new AlertDialog.Builder(this).setTitle(slot<0?"Apps":"Pin an app").setItems(titles.toArray(new String[0]),(d,i)->{
-   ComponentName c=null;if(i<list.size()){ActivityInfo a=list.get(i).activityInfo;c=new ComponentName(a.packageName,a.name);}
-   if(slot<0)launch(c);else{p.edit().putString("pin"+slot,c==null?"":c.flattenToString()).apply();layout();}
-  }).show();
+ void apps(int slot){options.drawer(slot);}
+ public boolean dispatchTouchEvent(MotionEvent e){
+  if(e.getActionMasked()==MotionEvent.ACTION_DOWN)h.removeCallbacks(options.launch);
+  return super.dispatchTouchEvent(e);
  }
  void button(LinearLayout l,String t,Runnable action){label(l,t,1,1,action);}
  boolean permitted(){return checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)==0;}
@@ -163,11 +147,11 @@ public class Home extends Activity implements LocationListener {
   shownRoute=null;page=n;side.removeAllViews();route=song=play=null;Arrays.fill(values,null);
   if(n==1){
    label(side,"Quick settings",.7f,1.25f,null).setTypeface(Typeface.DEFAULT_BOLD);
-   LinearLayout r=row(side,1,false);button(r,flag("day")?"Dark mode":"Light mode",()->flip("day"));button(r,"Mute / restore",this::mute);
+   LinearLayout r=row(side,1,false);button(r,options.day()?"Dark mode":"Light mode",options::manual);button(r,"Mute / restore",this::mute);
    r=row(side,1,false);button(r,"Wi-Fi",()->start(new Intent(Settings.ACTION_WIFI_SETTINGS)));button(r,"Bluetooth",()->start(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
    r=row(side,1,false);button(r,"GPS",this::locate);button(r,"Media & route",this::access);
    r=row(side,1,false);button(r,flag("km")?"Use mph":"Use km/h",()->flip("km"));button(r,"Home app",()->start(new Intent(Settings.ACTION_HOME_SETTINGS)));
-   r=row(side,1,false);button(r,"Brightness",()->start(new Intent(Settings.ACTION_DISPLAY_SETTINGS)));button(r,"Preferences",this::preferences);
+   r=row(side,1,false);button(r,"Brightness",options::brightness);button(r,"Preferences",options::menu);
   }else if(n==2){
    label(side,"Current trip",.75f,1.4f,null).setTypeface(Typeface.DEFAULT_BOLD);
    String[] titles={"Distance","Elapsed","Average speed","Top speed"};
@@ -184,6 +168,8 @@ public class Home extends Activity implements LocationListener {
   }else{
    route=label(side,"",1.6f,1.38f,()->{
     if(Listener.open!=null)try{Listener.open.send();return;}catch(Exception ignored){}
+    ComponentName chosen=ComponentName.unflattenFromString(p.getString("maps",""));
+    if(available(chosen)){launch(chosen);return;}
     Intent maps=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MAPS);
     if(maps.resolveActivity(getPackageManager())!=null)start(maps);else apps(-1);
    });
@@ -202,7 +188,9 @@ public class Home extends Activity implements LocationListener {
   if(n!=0)button(side,"Back to dashboard",()->panel(0));update();
  }
  void headline(TextView view,String title,String detail,float size){
-  android.text.SpannableString text=new android.text.SpannableString(title+(detail.isEmpty()?"":"\n"+detail));
+  String display=title+(detail.isEmpty()?"":"\n"+detail);
+  if(display.contentEquals(view.getText()))return;
+  android.text.SpannableString text=new android.text.SpannableString(display);
   text.setSpan(new android.text.style.AbsoluteSizeSpan((int)(size*unit)),0,title.length(),33);
   text.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),0,title.length(),33);
   view.setText(text);
@@ -234,9 +222,9 @@ public class Home extends Activity implements LocationListener {
     if(m!=null){MediaDescription d=m.getDescription();if(d.getTitle()!=null)info=d.getTitle()+(d.getSubtitle()==null?"":"\n"+d.getSubtitle());}}
   }catch(RuntimeException ignored){}
   String[] parts=info.split("\n",2);
-  source.setText(player==null?"MEDIA":"NOW PLAYING");
+  showText(source,player==null?"MEDIA":"NOW PLAYING");
   headline(song,parts[0],parts.length>1?parts[1]:"",1.72f);
-  play.setContentDescription(on?"Pause":"Play");play.setText(on?"Ⅱ":"▶");
+  play.setContentDescription(on?"Pause":"Play");showText(play,on?"Ⅱ":"▶");
  }
  void control(int i){
   if(player==null){if(song.getText().toString().startsWith("No active"))toast("Start playback in a media app first");else access();return;}
@@ -248,7 +236,8 @@ public class Home extends Activity implements LocationListener {
   try{audio.setStreamVolume(MUSIC,Math.min(volMax,Math.max(0,value)),0);}catch(Exception e){toast("Volume unavailable");}volume();
  }
  void mute(){try{audio.adjustStreamVolume(MUSIC,AudioManager.ADJUST_TOGGLE_MUTE,0);}catch(Exception e){toast("Mute unavailable");}volume();}
- void volume(){level.setText(audio.isStreamMute(MUSIC)?"Muted":"VOL  "+audio.getStreamVolume(MUSIC));dial.invalidate();}
+ void showText(TextView t,String value){if(!value.contentEquals(t.getText()))t.setText(value);}
+ void volume(){showText(level,audio.isStreamMute(MUSIC)?"Muted":"VOL  "+audio.getStreamVolume(MUSIC));dial.invalidate();}
  class Dial extends View {
   Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);float angle,value;
   Dial(){super(Home.this);setContentDescription("Media volume ring. Tap speed for GPS settings.");setOnClickListener(v->locate());}
@@ -313,24 +302,25 @@ public class Home extends Activity implements LocationListener {
   }).start();
  }
  void update(){
-  if(dial==null)return;
+  if(dial==null||unit==0)return;
+  if((fg==Color.BLACK)!=options.day()){layout();return;}
   if(now()-fix>5000)speed=-1;
   volume();
   float temp=pref("temp");
-  weather.setText(!flag("weather")?"Weather":!p.contains("stamp")?"Weather —":Math.round(flag("km")?temp:temp*1.8+32)+(flag("km")?"°C":"°F")+(System.currentTimeMillis()-p.getLong("stamp",0)>3600000?" · old":""));
+  showText(weather,!flag("weather")?"Weather":!p.contains("stamp")?"Weather —":Math.round(flag("km")?temp:temp*1.8+32)+(flag("km")?"°C":"°F")+(System.currentTimeMillis()-p.getLong("stamp",0)>3600000?" · old":""));
   if(route!=null){navigation();media();}
   if(page==2){
    float seconds=pref("seconds");int m=(int)seconds/60;
    String u=flag("km")?" km/h":" mph";
-   values[0].setText(String.format(Locale.US,"%.1f %s",pref("meters")/(flag("km")?1000:1609.344),flag("km")?"km":"mi"));
-   values[1].setText(String.format(Locale.US,"%dh %02dm",m/60,m%60));
-   values[2].setText(convert(pref("meters")/Math.max(1,seconds))+u);
-   values[3].setText(convert(pref("top"))+u);
+   showText(values[0],String.format(Locale.US,"%.1f %s",pref("meters")/(flag("km")?1000:1609.344),flag("km")?"km":"mi"));
+   showText(values[1],String.format(Locale.US,"%dh %02dm",m/60,m%60));
+   showText(values[2],convert(pref("meters")/Math.max(1,seconds))+u);
+   showText(values[3],convert(pref("top"))+u);
   }
  }
- Runnable tick=new Runnable(){public void run(){if(live){update();h.postDelayed(this,1000);}}};
- protected void onResume(){super.onResume();live=true;listen();tick.run();}
- protected void onPause(){live=false;h.removeCallbacks(tick);if(tracking)try{gps.removeUpdates(this);}catch(Exception ignored){}tracking=false;last=null;speed=-1;player=null;super.onPause();}
- protected void onNewIntent(Intent i){super.onNewIntent(i);if(side!=null)panel(0);}
+ Runnable tick=new Runnable(){public void run(){if(live){update();h.postDelayed(this,flag("lite")?2000:1000);}}};
+ protected void onResume(){super.onResume();live=true;listen();tick.run();options.startup();}
+ protected void onPause(){live=false;h.removeCallbacks(options.launch);h.removeCallbacks(tick);if(tracking)try{gps.removeUpdates(this);}catch(Exception ignored){}tracking=false;last=null;speed=-1;player=null;super.onPause();}
+ protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);if(side!=null)panel(0);}
  public void onBackPressed(){if(page!=0)panel(0);else if(!getIntent().hasCategory(Intent.CATEGORY_HOME))super.onBackPressed();}
 }
