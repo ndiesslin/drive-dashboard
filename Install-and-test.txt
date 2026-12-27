@@ -1,17 +1,26 @@
-DRIVE DASHBOARD 0.2   /   Android 9 landscape test
+DRIVE DASHBOARD 1.0 RC1
+Android 9 landscape • local.drive.dashboard
 
-While parked
-1. Note the current Home app so you can restore it. Keep the factory launcher installed.
-2. Copy Drive-Dashboard-0.1.apk to a USB drive. Open it in the head unit's file manager. If prompted, allow that file manager to install unknown apps, then revoke the permission after installation. If the unit blocks installation, do not bypass its management controls.
-3. Launch Drive Dashboard from the existing app drawer. If Android asks which Home app to use, choose Just once during testing. No permissions are required for the dock or volume.
-4. Tap + Pin to choose an app. Hold a pinned tile to replace or clear it. Apps lists launchable activities. Try opening one and returning to the dashboard.
-5. Start music quietly. Test minus and plus in single steps before dragging the ring. Tap VOL to mute or restore. Verify the actual sound changes. Some radios have separate amplifier controls. Check the factory controls, camera switching and wake from sleep before choosing a default.
-6. Tap the speed area or Settings > GPS. Allow precise location and test outdoors. A dash means no recent speed. Use the vehicle's own instruments. Trip integrates GPS speed only while the dashboard is foregrounded. It skips gaps and very low speeds, saves across launches and resets manually.
-7. Optional Settings > Media & route opens Android notification access. This broad permission can expose sensitive notifications. Enable only if comfortable. Start a song or route, then reopen Drive Dashboard. Only standard media sessions and navigation-category notifications with text are supported. Route text may be missing or generic. Tap the route to return to navigation. No built-in map or directions engine.
-8. Weather is off by default. Enabling it sends approximate coordinates rounded to 0.1 degrees via HTTPS to Open-Meteo for current temperature. Requires GPS updates and internet. Refresh interval about 30 minutes. Tap again to disable. Weather data by Open-Meteo, https://open-meteo.com/ (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Values rounded and converted for display.
-9. Settings > Home app opens the system chooser if supported. Some factory units ignore this setting. To switch back, select the previous Home app there or in Android Settings > Apps & notifications > Default apps > Home app. To uninstall, restore factory Home first, then Android Settings > Apps > Drive Dashboard > Uninstall.
+Install while parked
+1. Note your factory Home app and how to reopen it. Keep it installed.
+2. Copy Drive-Dashboard-1.0-rc1.apk to USB, open it in the head unit file manager and choose Install or Update. Use the same signer to keep your pins. If Android asks, allow installation from that file manager and revoke it afterward. Do not bypass device-management restrictions.
+3. Open Drive Dashboard from the app drawer. Choose Just once if a Home chooser appears. The dock works without location or notification access.
+4. Test the dial at a low speaker volume. Try one + and one −, drag along the ring, and tap VOL to mute. Confirm actual sound changes. Android's media stream can be independent of the factory amplifier or radio.
+5. Verify factory reverse camera, steering-wheel controls, radio and calls, then ignition sleep and wake before selecting a permanent default. Check the factory controls again after selecting Home.
+6. If those checks pass, Settings > Home app opens Android's default launcher settings. Some head units fix this selection. To switch back, use the same screen or Android Settings > Apps & notifications > Default apps > Home app, and select your factory launcher. Restore the previous Home before uninstalling under Android Settings > Apps > Drive Dashboard.
 
-Useful feedback
-Head unit model, screen resolution, photo of dashboard while parked, which audio sources changed volume, what the navigation and music panels displayed, and any crash message. Avoid sharing private notifications or destinations.
+Dashboard
+• Tap Pin to select an installed app. Hold any pinned tile to replace it or clear it. Apps opens the grid.
+• Tap the speed or Settings > GPS to enable location. Test outdoors. A dash means no recent usable GPS speed. Speed is supplementary. Use the vehicle's instruments.
+• Tap Settings or swipe down from the top bar. Brightness applies to this app only. The light/dark button switches to manual mode. Settings > Preferences > Display mode lets you set two local times for automatic switching. The two times can span midnight.
+• Preferences also supports a right-hand layout, clock format, low memory mode, a preferred navigation app and a startup app. Low memory mode updates the dashboard every two seconds and refreshes weather hourly. Startup opens one selected app five seconds after Home starts on a new boot. Touch to cancel. This does not trigger on every wake.
+• Settings > Media & route opens an Android permission screen. Notification access can expose all notifications. Enable only if comfortable. The launcher shows Android media-session data and navigation-category notification text. Allow notifications in your navigation app, start directions, then return Home. Arrows require recognized English directions. Some apps provide no summary, no distance or no media controls. Verify instructions in your navigation app. This is not a routing engine. No video plays on the dashboard.
+• Tap Weather to opt in. With a GPS fix, the app sends coordinates rounded to 0.1 degrees to Open-Meteo over HTTPS every 30 minutes while visible, or hourly in low memory mode. Tap for the forecast, refresh or disable. Disable clears the local cache. Weather data by Open-Meteo, https://open-meteo.com/ (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Conditions are summarized. Temperatures are rounded and converted for display.
+• Trip shows current and daily GPS totals. Reset clears only the current trip. The elapsed counter measures valid GPS intervals. Gaps over five seconds are excluded. Speeds averaging less than 1 m/s count as stopped. Version 0.2 did not distinguish moving and stopped time, so those fields only cover newer samples. Reset the current trip for a fresh comparison.
+• Trip > Background GPS > Start keeps counting while another app is in front. Stop via Trip or the ongoing notification. It can use battery. Stop before leaving the vehicle. This session does not restart on boot. Only totals are retained, no route history.
+• Settings > Preferences > Back up settings exports your four dock pins, units, clock, theme, display schedule, side and low-memory preferences. Restore accepts a matching JSON file and asks for confirmation. Unavailable apps leave empty slots. Permissions, weather, startup, navigation target, brightness and trip history stay on the device.
 
-This is a first test build. It has not been road tested, benchmarked or verified on a physical device.
+For hardware-specific problems
+Open Settings > Preferences > Device diagnostics > Export text. The report omits coordinates, app lists, notifications and media titles. Review it before sharing. Include the head-unit make and model, audio source, what you tapped and what happened. If the file picker is absent, take a photo of the diagnostics panel while parked.
+
+This is a release candidate for testing on the target device. Emulator results cannot verify proprietary radio, amplifier, CAN bus, camera, Bluetooth or ignition behavior.

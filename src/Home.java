@@ -38,8 +38,8 @@ public class Home extends Activity implements LocationListener {
   float accuracy, speed = -1;
   static final int MUSIC = AudioManager.STREAM_MUSIC;
 
-  public void onCreate(Bundle b) {
-    super.onCreate(b);
+  public void onCreate(Bundle saved) {
+    super.onCreate(saved);
     p = getSharedPreferences("dashboard", 0);
     forecast = new Weather(this);
     trips = Trips.get(this);
@@ -51,11 +51,25 @@ public class Home extends Activity implements LocationListener {
     setVolumeControlStream(MUSIC);
     base = new LinearLayout(this);
     setContentView(base);
-    base.post(
-        () -> {
-          unit = Math.max(10, Math.min(base.getWidth() / 52, base.getHeight() / 29));
-          layout();
+    base.addOnLayoutChangeListener(
+        (v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+          if (r - l != oldR - oldL || b - t != oldB - oldT) {
+            v.removeCallbacks(resize);
+            v.post(resize);
+          }
         });
+  }
+
+  private final Runnable resize =
+      () -> {
+        if (isDestroyed() || base.getWidth() == 0 || base.getHeight() == 0) return;
+        unit = Math.max(8, Math.min(base.getWidth() / 52, base.getHeight() / 29));
+        layout();
+      };
+
+  protected void onDestroy() {
+    base.removeCallbacks(resize);
+    super.onDestroy();
   }
 
   boolean flag(String k) {
@@ -198,6 +212,7 @@ public class Home extends Activity implements LocationListener {
     r.setPadding(pad, 0, pad, 0);
     round(r, "−", -1);
     level = label(r, "", 1, 1.25f, this::mute);
+    level.setMaxLines(1);
     plain(level);
     level.setTypeface(Typeface.DEFAULT_BOLD);
     round(r, "+", 1);
@@ -488,6 +503,10 @@ public class Home extends Activity implements LocationListener {
   void headline(TextView view, String title, String detail, float size) {
     String display = title + (detail.isEmpty() ? "" : "\n" + detail);
     if (display.contentEquals(view.getText())) return;
+    if (title.isEmpty()) {
+      view.setText(detail);
+      return;
+    }
     android.text.SpannableString text = new android.text.SpannableString(display);
     text.setSpan(
         new android.text.style.AbsoluteSizeSpan((int) (size * unit)), 0, title.length(), 33);
@@ -556,6 +575,7 @@ public class Home extends Activity implements LocationListener {
       }
     } catch (RuntimeException ignored) {
     }
+    if (info == null || info.trim().isEmpty()) info = "Media";
     String[] parts = info.split("\n", 2);
     showText(source, player == null ? "MEDIA" : on ? "NOW PLAYING" : "PAUSED");
     headline(song, parts[0], parts.length > 1 ? parts[1] : "", 1.72f);
@@ -665,7 +685,7 @@ public class Home extends Activity implements LocationListener {
       ink.setLetterSpacing(.16f);
       c.drawText(flag("km") ? "KM/H" : "MPH", 0, -r * .43f, ink);
       ink.setLetterSpacing(-.04f);
-      ink.setTextSize(r * .87f);
+      ink.setTextSize(r * (speed >= 0 && convert(speed) >= 100 ? .78f : .87f));
       ink.setFakeBoldText(true);
       c.drawText(speed < 0 ? "—" : "" + convert(speed), 0, r * .355f, ink);
       ink.setFakeBoldText(false);
@@ -689,7 +709,11 @@ public class Home extends Activity implements LocationListener {
         value = audio.getStreamVolume(MUSIC);
       }
       if (!ring) return super.onTouchEvent(e);
-      if (e.getAction() == 2) {
+      if (e.getActionMasked() == MotionEvent.ACTION_MOVE) {
+        if (e.getPointerCount() != 1) {
+          ring = false;
+          return true;
+        }
         if (Math.hypot(x, y) < getHeight() * .26) {
           angle = t;
           return true;

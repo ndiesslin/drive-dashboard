@@ -45,7 +45,10 @@ public final class Recorder extends Service implements LocationListener {
             .setContentIntent(back)
             .addAction(
                 new Notification.Action.Builder(
-                        android.R.drawable.ic_delete, "Stop background GPS", stop)
+                        android.graphics.drawable.Icon.createWithResource(
+                            this, android.R.drawable.ic_delete),
+                        "Stop background GPS",
+                        stop)
                     .build())
             .build());
     try {
