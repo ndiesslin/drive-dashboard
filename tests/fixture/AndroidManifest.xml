@@ -1,0 +1,1 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.sample.drive"><uses-sdk android:minSdkVersion="28" android:targetSdkVersion="28"/><application android:label="Sample inputs"><activity android:name=".Sample" android:exported="true"/></application></manifest>
