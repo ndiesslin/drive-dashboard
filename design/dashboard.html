@@ -1,0 +1,173 @@
+<div id="road" aria-label="Car launcher">
+<style>
+#road{--a:#fff;--p:#000;background:var(--p);color:var(--a);font:500 max(12px,2cqw) system-ui;container-type:inline-size;border-radius:16px;overflow:hidden;user-select:none}
+#road *{box-sizing:border-box}
+#road .bar svg{pointer-events:none}
+#road main{display:flex;align-items:center;padding:2%;gap:3%}
+#road section{width:47%;text-align:center;position:relative;aspect-ratio:1;touch-action:none}
+#road svg.dial{width:100%;display:block}
+#road aside{width:46%;font-size:max(13px,2.4cqw)}
+#road header,#road nav,#road footer{display:flex;align-items:center;justify-content:space-between;gap:1cqw}
+#road small{color:var(--a);letter-spacing:.12em;font-size:max(11px,1.8cqw);font-weight:700}
+#road h2{font:650 max(21px,4.3cqw)/1.2 system-ui;margin:1cqw 0}
+#road button{background:var(--p);color:inherit;border:1px solid var(--a);border-radius:2cqw;flex:1;min-height:44px;padding:1.6cqw 0;font:inherit}
+#road button:active,#road button[aria-pressed=true],#road #play{background:var(--a);color:var(--p)}
+#road nav{margin-top:4cqw;font-size:3.4cqw}
+#road footer{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0 2% 2%;font-size:clamp(11px,2.2cqw,20px);align-items:stretch}
+#road footer button{display:grid;grid-template-rows:clamp(24px,4.6cqw,44px) 1.25em;place-items:center;gap:clamp(5px,1cqw,10px);padding:clamp(9px,1.8cqw,19px) 0;line-height:1.25;min-width:0}
+#road footer button:last-child{grid-column:5}
+#road footer svg{display:block;width:clamp(24px,4.6cqw,44px);height:100%;margin:0}
+#road article{display:grid;grid-template-columns:1fr 1fr;gap:1cqw;margin-top:2cqw}
+#road [hidden]{display:none}
+@container(max-width:490px){#road main{flex-direction:column}#road section{width:78%}#road aside{width:94%;margin:4% 0}#road nav{font-size:18px}}
+#road section{margin-bottom:4%}
+#road .volume-row{position:absolute;top:87%;left:10%;width:80%;display:grid;grid-template-columns:1fr 1.6fr 1fr;align-items:center;justify-items:center;font-size:clamp(14px,2.6cqw,26px);font-weight:650;font-variant-numeric:tabular-nums}
+#road button.vol{padding:0;display:grid;place-items:center;width:100%;max-width:76px;aspect-ratio:1;min-height:44px;border-radius:50%;border:2px solid currentColor}
+#road .vol svg{width:52%;height:auto;display:block}
+@container(max-width:490px){#road section{margin-bottom:9%}#road .volume-row{font-size:4.5cqw}}
+#road .bar{padding:1% 2%;border-bottom:1px solid;touch-action:none;font-size:max(13px,2.3cqw)}
+#road .bar button{flex:none;padding:0 1.6cqw;border:0;display:flex;align-items:center;gap:1cqw}
+#road .bar svg,#road nav svg{height:max(21px,3.4cqw);width:auto}
+#road .bar span{display:flex;align-items:center;gap:1cqw}
+#road #turn{display:flex;align-items:center;gap:2cqw;text-align:left;width:100%;border:0;padding:0}
+#road #turn svg{width:10cqw;height:auto;flex:none}
+#road #turn b{font-size:max(24px,4.8cqw);line-height:1.15;display:block}
+#road #turn span{font-size:max(16px,3cqw)}
+#road #eta{display:block;font-size:max(12px,2.15cqw);margin:1.8cqw 0 2.6cqw}
+#road #route{border-bottom:1px solid;margin-bottom:2.5cqw}
+#road nav{margin-top:1.8cqw}
+#road nav button{display:grid;place-items:center}
+#road #media h2{font-size:max(20px,3.5cqw);margin:.5cqw 0}
+#road .grid{display:grid;grid-template-columns:1fr 1fr;gap:1.2cqw;margin:2cqw 0;font-size:max(13px,2.25cqw)}
+#road .grid button{line-height:1.35}
+#road .grid b{display:block;font-size:max(18px,3.5cqw)}
+#road .grid div{border-top:1px solid;padding:1.3cqw 0}
+#road .wide{width:100%}
+#road input{width:100%;accent-color:var(--a);height:32px;margin:0}
+#road button:disabled{opacity:.45}
+#road #panel{min-width:0}
+#road #panel h2{font-size:max(21px,3.6cqw)}
+@container(max-width:530px){#road .bar button{padding:0 1cqw}#road #turn svg{width:15cqw}}
+</style>
+<header class="bar">
+<span><svg viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 20a5 5 0 1 1 0-10 8 8 0 0 1 15 2 4 4 0 0 1 0 8Z"/><path d="M3 9a6 6 0 0 1 11-5M8 1v-1M2 3l2 2M0 9h2"/></svg>68°F</span>
+<span id="time">8:42 PM</span>
+<button id="quick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h5m4 0h9M3 13h10m4 0h4M7 18l5 4 5-4"/><circle cx="10" cy="6" r="2"/><circle cx="15" cy="13" r="2"/></svg>Settings</button>
+<button id="trip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="18" r="3"/><circle cx="19" cy="6" r="3"/><path d="M8 18h9a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h9"/></svg>Trip</button>
+</header>
+<main>
+<section>
+<svg class="dial" viewBox="0 0 300 300">
+<g fill="none" stroke-width="17" stroke-linecap="round" transform="rotate(135 150 150)">
+<path d="M281 150 A131 131 0 1 1 150 19" stroke="currentColor" stroke-width="4" stroke-linecap="butt" stroke-dasharray=".25 1.25" pathLength="75"/>
+<circle id="arc" cx="150" cy="150" r="131" pathLength="100" stroke="var(--a)" stroke-dasharray="30 100"/>
+</g>
+<g text-anchor="middle" fill="currentColor">
+<text y="88" x="150" font-size="14" letter-spacing="3">MPH</text>
+<text id="speed" x="150" y="187" font-size="115" font-weight="600" letter-spacing="-6">62</text>
+</g></svg>
+<div class="volume-row">
+<button class="vol" aria-label="Volume down"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12H20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+<output id="volume">VOL 12</output>
+<button class="vol" aria-label="Volume up"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12H20M12 4V20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+</div>
+</section>
+<aside>
+<div id="home">
+<div id="route" aria-live="polite">
+<button id="turn" aria-label="Advance to next direction"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path id="arrow"/></svg><span><b id="distance"></b><span id="street"></span></span></button>
+<span id="eta"></span>
+</div>
+<small id="source">MUSIC</small>
+<div id="media" aria-live="polite"><h2></h2><span id="artist"></span>
+<nav><button aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 4h3v16H5zM20 4v16L8 12z"/></svg></button><button id="play" aria-label="Pause"></button><button aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 4h3v16h-3zM4 4v16l12-8z"/></svg></button></nav></div>
+</div>
+<div id="panel" hidden>
+<h2 id="title"></h2>
+<div id="settings" hidden>
+<div class="grid"><button id="theme"></button><button id="mute"></button><button id="wifi"></button><button id="bt"></button></div>
+<label>Brightness · <output id="level">100%</output><input id="light" type="range" min="30" max="100" value="100"></label>
+</div>
+<div id="stats" hidden><div class="grid" id="numbers"></div><button class="wide" id="period">Show today</button></div>
+<article hidden></article>
+<button class="wide" style="margin-top:1.5cqw" id="back">Back to dashboard</button>
+</div>
+</aside></main><footer></footer>
+<script>
+(()=>{
+const root=document.getElementById('road'),q=s=>root.querySelector(s),s=q('section'),a=q('article'),f=q('footer')
+let day=false,step=0,today=false,last=12,mode='',wifi=true,bt=true
+function theme(){root.style.setProperty('--a',day?'#000':'#fff');root.style.setProperty('--p',day?'#fff':'#000');q('#theme').textContent=day?'Day mode':'Night mode'}
+function save(){window.openai?.setWidgetState?.({modelContent:{pins,day}})?.catch(()=>{})}
+q("#theme").onclick=()=>{day=!day;theme();save()}
+const paths={
+Maps:'M20 10Q20 15 12 22Q4 15 4 10a8 8 0 1 1 16 0Z M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+Music:'M9 18V5L21 2V15 M9 18a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0 M21 15a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0',
+Phone:'M3 3L8 2L10 8L7 10Q9 15 14 17L16 14L22 16L21 21Q14 23 7 16Q1 10 3 3Z',
+Radio:'M3 8L20 2 M3 8H21V21H3Z M13 14.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0 M16 13H18 M16 16H18',
+Video:'M2 5H16V19H2Z M16 10L22 6V18L16 14',
+Waze:'M2 11L22 2L13 22L11 13Z',
+Files:'M2 5H10L12 8H22V20H2Z',
+Settings:'M3 6H7M11 6H21M3 18H13M17 18H21M7 4H11V8H7ZM13 16H17V20H13Z',
+Apps:'M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z',
+Done:'M3 12L9 18L21 6'}
+let v=12,start,track=0,playing=true,pins=['Maps','Music','Phone','Radio']
+const names=['Maps','Music','Phone','Radio','Video','Waze','Settings'],icons=['map-pin','music','phone','radio','film','navigation','folder','settings']
+function volume(n){v=Math.max(0,Math.min(30,Math.round(n)));q('#mute').textContent=v?'Mute':'Unmute';q('#volume').textContent='VOL '+v;q('#arc').setAttribute('stroke-dasharray',v*2.5+' 100')}
+s.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>volume(v+(i?1:-1)))
+function angle(e){let r=s.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;return [Math.atan2(y,x),Math.hypot(x,y)/r.width]}
+s.onpointerdown=e=>{if(e.target.closest('.volume-row'))return;let [t,d]=angle(e);if(d<.34||d>.51)return;s.setPointerCapture(e.pointerId);start=[t,v]}
+s.onpointermove=e=>{if(!start)return;let t=angle(e)[0],d=t-start[0];start=[t,Math.max(0,Math.min(30,start[1]+Math.atan2(Math.sin(d),Math.cos(d))*6.37))];volume(start[1])}
+s.onlostpointercapture=()=>start=null
+function media(){let [type,title,artist]=[['Music','Westbound','June Harbor'],['Video','Coastal roads','Northline Films'],['Radio','98.5 FM','Local radio']][track];q('#source').textContent=a.hidden?type.toUpperCase():'PIN APPS · '+pins.length+'/4';q('#media h2').textContent=title;q('#artist').textContent=artist;q('#play').textContent=playing?'Ⅱ':'▶';q('#play').ariaLabel=playing?'Pause':'Play'}
+q('nav').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{if(i===1)playing=!playing;else track=(track+i+2)%3;media()})
+const routes=[
+['0.4 mi','Exit 12 · Lake Ave','12 min · 6.8 mi','M10 41V29Q10 24 15 19L30 5M16 5H30V19',42,62,42.6],
+['1.2 mi','Left on Pine St','9 min · 5.1 mi','M37 42V23Q37 14 28 14H6M16 4L6 14L16 24',45,36,44.3],
+['500 ft','Right on Pier Rd','2 min · 0.4 mi','M11 42V23Q11 14 20 14H42M32 4L42 14L32 24',52,22,49],
+['Arrived','Harbor Park','Tap to replay route','M10 43V6H38L31 15L38 24H10',54,0,49.4]]
+function route(){
+let [d,street,eta,path,m,speed]=routes[step]
+q('#distance').textContent=d;q('#street').textContent=street;q('#eta').textContent=(step===3?'':'8:54 PM arrival · ')+eta;q('#arrow').setAttribute('d',path);q('#time').textContent='8:'+m+' PM';q('#speed').textContent=speed
+q('#turn').ariaLabel=d+' '+street+(step===3?', replay':', next direction')
+}
+q('#turn').onclick=()=>{step=(step+1)%4;route()}
+function stats(){
+let dist=routes[step][6]+(today?43.7:0),min=routes[step][4]+12+(today?52:0)
+q('#numbers').replaceChildren()
+for(let [key,val] of [['Distance',dist.toFixed(1)+' mi'],['Elapsed',Math.floor(min/60)+'h '+min%60+'m'],['Avg speed',Math.round(dist*60/min)+' mph'],['Top speed',today?'71 mph':'68 mph'],['Stopped',today?'11 min':'6 min'],['Moving',min-(today?11:6)+' min']]){
+let el=document.createElement('div');el.textContent=key;let b=document.createElement('b');b.textContent=val;el.append(b);q('#numbers').append(el)}
+q('#period').textContent=today?'Show current trip':'Show today';q('#title').textContent=today?'Today':'Current trip'}
+function show(m){
+mode=m;q('#home').hidden=!!m;q('#panel').hidden=!m;a.hidden=m!=='apps';q('#settings').hidden=m!=='settings';q('#stats').hidden=m!=='trip'
+q('#quick').setAttribute('aria-pressed',m==='settings');q('#trip').setAttribute('aria-pressed',m==='trip')
+if(m==='trip')stats();else q('#title').textContent=m==='apps'?'Pin apps · '+pins.length+'/4':'Quick settings'
+draw()}
+q('#period').onclick=()=>{today=!today;stats()}
+q('#back').onclick=()=>show('')
+q('#quick').onclick=()=>show(mode==='settings'?'':'settings')
+q('#trip').onclick=()=>show(mode==='trip'?'':'trip')
+let y
+q('.bar').onpointerdown=e=>{y=e.clientY;e.target.setPointerCapture(e.pointerId)}
+q('.bar').onpointerup=e=>{if(Math.abs(e.clientY-y)>24){show(e.clientY>y?'settings':'');let stop=e=>e.stopPropagation();q('.bar').addEventListener('click',stop,true);setTimeout(()=>q('.bar').removeEventListener('click',stop,true),60)}}
+root.onkeydown=e=>{if(e.key==='Escape')show('')}
+q('#mute').onclick=()=>{if(v){last=v;volume(0)}else volume(last)}
+function connections(){for(let [id,name,on] of [['#wifi','Wi-Fi',wifi],['#bt','Bluetooth',bt]]){q(id).textContent=name+(on?' · On':' · Off');q(id).setAttribute('aria-pressed',on)}}
+q('#wifi').onclick=()=>{wifi=!wifi;connections()};q('#bt').onclick=()=>{bt=!bt;connections()}
+q('#light').oninput=e=>{q('#level').textContent=e.target.value+'%';root.style.filter='brightness('+e.target.value+'%)'}
+connections();volume(12);route()
+function draw(){
+f.replaceChildren();a.replaceChildren()
+for(let n of [...pins,'Apps']){
+let b=document.createElement('button');let label=n==='Apps'&&!a.hidden?'Done':n
+b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[label]+'"/></svg><span>'+label+'</span>'
+b.onclick=()=>{if(n==='Apps')show(a.hidden?'apps':'');else if(n==='Settings')show('settings');else if(['Maps','Waze'].includes(n)){if(!mode)q('#turn').click();show('')}else if(n==='Phone'){show('');q('#source').textContent=bt?'PHONE · CONNECTED':'PHONE · OFFLINE';setTimeout(media,2000)}else{track=Math.max(0,['Music','Video','Radio'].indexOf(n));show('')}}
+f.append(b)}
+for(let n of names){let b=document.createElement('button'),on=pins.includes(n);b.textContent=(on?'✓ ':'')+n;b.setAttribute('aria-pressed',on);b.disabled=!on&&pins.length===4;b.onclick=()=>{pins=on?pins.filter(x=>x!==n):[...pins,n];show('apps');save()};a.append(b)}
+media()}
+function restore(state){day=state?.modelContent?.day===true;theme();let p=state?.modelContent?.pins;if(Array.isArray(p)&&p.length<=4&&p.every(n=>names.includes(n)))pins=p;draw()}
+restore(window.openai?.widgetState);window.addEventListener('openai:set_globals',e=>restore(e.detail.globals.widgetState))
+show('')
+if(globalThis.Tweak){let o={right:false};let t=new Tweak({container:root,onChange:()=>s.style.order=o.right?1:0});t.addToggle(o,'right',{label:'Right-hand drive'})}
+})()
+</script></div>

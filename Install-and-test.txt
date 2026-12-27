@@ -1,0 +1,17 @@
+DRIVE DASHBOARD 0.1   /   Android 9 landscape test
+
+While parked
+1. Note the current Home app so you can restore it. Keep the factory launcher installed.
+2. Copy Drive-Dashboard-0.1.apk to a USB drive. Open it in the head unit's file manager. If prompted, allow that file manager to install unknown apps, then revoke the permission after installation. If the unit blocks installation, do not bypass its management controls.
+3. Launch Drive Dashboard from the existing app drawer. If Android asks which Home app to use, choose Just once during testing. No permissions are required for the dock or volume.
+4. Tap + Pin to choose an app. Hold a pinned tile to replace or clear it. Apps lists launchable activities. Try opening one and returning to the dashboard.
+5. Start music quietly. Test minus and plus in single steps before dragging the ring. Tap VOL to mute or restore. Verify the actual sound changes. Some radios have separate amplifier controls. Check the factory controls, camera switching and wake from sleep before choosing a default.
+6. Tap the speed area or Settings > GPS. Allow precise location and test outdoors. A dash means no recent speed. Use the vehicle's own instruments. Trip integrates GPS speed only while the dashboard is foregrounded. It skips gaps and very low speeds, saves across launches and resets manually.
+7. Optional Settings > Media & route opens Android notification access. This broad permission can expose sensitive notifications. Enable only if comfortable. Start a song or route, then reopen Drive Dashboard. Only standard media sessions and navigation-category notifications with text are supported. Route text may be missing or generic. Tap the route to return to navigation. No built-in map or directions engine.
+8. Weather is off by default. Enabling it sends approximate coordinates rounded to 0.1 degrees via HTTPS to Open-Meteo for current temperature. Requires GPS updates and internet. Refresh interval about 30 minutes. Tap again to disable. Weather data by Open-Meteo, https://open-meteo.com/ (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Values rounded and converted for display.
+9. Settings > Home app opens the system chooser if supported. Some factory units ignore this setting. To switch back, select the previous Home app there or in Android Settings > Apps & notifications > Default apps > Home app. To uninstall, restore factory Home first, then Android Settings > Apps > Drive Dashboard > Uninstall.
+
+Useful feedback
+Head unit model, screen resolution, photo of dashboard while parked, which audio sources changed volume, what the navigation and music panels displayed, and any crash message. Avoid sharing private notifications or destinations.
+
+This is a first test build. It has not been road tested, benchmarked or verified on a physical device.
