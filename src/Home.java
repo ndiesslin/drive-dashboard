@@ -21,7 +21,7 @@ public class Home extends Activity implements LocationListener {
  SharedPreferences p; AudioManager audio; LocationManager gps; Handler h=new Handler();
  LinearLayout base,side; TextView weather,route,song,level,play;
  Dial dial; int fg,bg,page,unit,volMax; boolean live,busy,tracking;
- MediaController player; Location last; long fix,attempt; float speed=-1;
+ MediaController player; Location last; long fix,attempt; float accuracy,speed=-1;
  static final int MUSIC=AudioManager.STREAM_MUSIC;
  public void onCreate(Bundle b){
   super.onCreate(b);p=getSharedPreferences("dashboard",0);
@@ -117,7 +117,30 @@ public class Home extends Activity implements LocationListener {
   int size=(int)(unit*1.95f);d.setBounds(0,0,size,size);d.setTint(fg);t.setCompoundDrawables(null,d,null,null);
   t.setPadding(0,unit/2,0,0);t.setCompoundDrawablePadding(unit/4);t.setTextSize(0,unit*1.09f);
  }
- void launch(ComponentName c){start(Intent.makeMainActivity(c));}
+ boolean available(ComponentName c){
+  if(c==null||c.getPackageName().equals(getPackageName()))return false;
+  Intent i=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(c.getPackageName());
+  for(ResolveInfo r:getPackageManager().queryIntentActivities(i,0)){
+   if(r.activityInfo.exported&&r.activityInfo.name.equals(c.getClassName()))return true;
+  }
+  return false;
+ }
+ void launch(ComponentName c){if(available(c))start(Intent.makeMainActivity(c));else{toast("App unavailable. Hold a slot to replace it.");layout();}}
+ protected void onActivityResult(int request,int result,Intent data){
+  super.onActivityResult(request,result,data);
+  if(result==RESULT_OK&&data!=null)Support.complete(this,request,data.getData());
+ }
+ void preferences(){
+  String[] items={"Device diagnostics","Back up settings","Restore settings","Android settings"};
+  new AlertDialog.Builder(this).setTitle("Preferences").setItems(items,(d,i)->{
+   switch(i){
+    case 0: Support.report(this);break;
+    case 1: Support.choose(this,Support.SAVE);break;
+    case 2: Support.choose(this,Support.LOAD);break;
+    case 3: start(new Intent(Settings.ACTION_SETTINGS));break;
+   }
+  }).show();
+ }
  void apps(int slot){
   PackageManager pm=getPackageManager();
   List<ResolveInfo> list=new ArrayList<>(pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0));
@@ -144,7 +167,7 @@ public class Home extends Activity implements LocationListener {
    r=row(side,1,false);button(r,"Wi-Fi",()->start(new Intent(Settings.ACTION_WIFI_SETTINGS)));button(r,"Bluetooth",()->start(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
    r=row(side,1,false);button(r,"GPS",this::locate);button(r,"Media & route",this::access);
    r=row(side,1,false);button(r,flag("km")?"Use mph":"Use km/h",()->flip("km"));button(r,"Home app",()->start(new Intent(Settings.ACTION_HOME_SETTINGS)));
-   r=row(side,1,false);button(r,"Brightness",()->start(new Intent(Settings.ACTION_DISPLAY_SETTINGS)));button(r,"Android settings",()->start(new Intent(Settings.ACTION_SETTINGS)));
+   r=row(side,1,false);button(r,"Brightness",()->start(new Intent(Settings.ACTION_DISPLAY_SETTINGS)));button(r,"Preferences",this::preferences);
   }else if(n==2){
    label(side,"Current trip",.75f,1.4f,null).setTypeface(Typeface.DEFAULT_BOLD);
    String[] titles={"Distance","Elapsed","Average speed","Top speed"};
@@ -256,7 +279,7 @@ public class Home extends Activity implements LocationListener {
  }
  public void onLocationChanged(Location l){
   if(!live||now()-l.getElapsedRealtimeNanos()/1000000>5000||l.getAccuracy()>60)return;
-  speed=l.hasSpeed()?l.getSpeed():-1;fix=l.getElapsedRealtimeNanos()/1000000;
+  accuracy=l.getAccuracy();speed=l.hasSpeed()?l.getSpeed():-1;fix=l.getElapsedRealtimeNanos()/1000000;
   if(speed>=0&&last!=null){
    float dt=(l.getElapsedRealtimeNanos()-last.getElapsedRealtimeNanos())/1e9f;
    if(dt>0&&dt<6){
