@@ -21,11 +21,11 @@ public class Home extends Activity implements LocationListener {
  Options options; SharedPreferences p; AudioManager audio; LocationManager gps; Handler h=new Handler();
  LinearLayout base,side; TextView weather,route,song,level,play;
  Dial dial; int fg,bg,page,unit,volMax; boolean live,busy,tracking;
- MediaController player; Location last; long fix,attempt; float accuracy,speed=-1;
+ MediaController player; Trips trips;boolean daily;TextView record; long fix,attempt; float accuracy,speed=-1;
  static final int MUSIC=AudioManager.STREAM_MUSIC;
  public void onCreate(Bundle b){
   super.onCreate(b);p=getSharedPreferences("dashboard",0);
-  options=new Options(this);options.applyBrightness(p.getInt("brightness",-1));
+  trips=Trips.get(this);options=new Options(this);options.applyBrightness(p.getInt("brightness",-1));
   audio=getSystemService(AudioManager.class);gps=getSystemService(LocationManager.class);
   volMax=Math.max(1,audio.getStreamMaxVolume(MUSIC));setVolumeControlStream(MUSIC);
   base=new LinearLayout(this);setContentView(base);
@@ -54,7 +54,7 @@ public class Home extends Activity implements LocationListener {
   add(parent,t,weight);return t;
  }
  TextView eta,source;
- TextView[] values=new TextView[4];
+ TextView[] values=new TextView[6];
  Drawable symbol(String id,int size){
   Drawable d=getDrawable(getResources().getIdentifier(id,"drawable",getPackageName())).mutate();
   d.setTint(fg);d.setBounds(0,0,size,size);return d;
@@ -153,18 +153,22 @@ public class Home extends Activity implements LocationListener {
    r=row(side,1,false);button(r,flag("km")?"Use mph":"Use km/h",()->flip("km"));button(r,"Home app",()->start(new Intent(Settings.ACTION_HOME_SETTINGS)));
    r=row(side,1,false);button(r,"Brightness",options::brightness);button(r,"Preferences",options::menu);
   }else if(n==2){
-   label(side,"Current trip",.75f,1.4f,null).setTypeface(Typeface.DEFAULT_BOLD);
-   String[] titles={"Distance","Elapsed","Average speed","Top speed"};
-   for(int i=0;i<4;i+=2){
+   LinearLayout tabs=row(side,1.2f,false);
+   button(tabs,daily?"Current trip":"✓ Current trip",()->{daily=false;panel(2);});
+   button(tabs,daily?"✓ Today":"Today",()->{daily=true;panel(2);});
+   String[] titles={"Distance","Elapsed","Average speed","Top speed","Moving","Stopped"};
+   for(int i=0;i<6;i+=2){
     LinearLayout pair=row(side,1.55f,false);
     for(int j=i;j<i+2;j++){
      LinearLayout cell=row(pair,1,true);line(cell);
-     label(cell,titles[j],1,.94f,null);values[j]=label(cell,"",1.45f,1.42f,null);
+     label(cell,titles[j],1,.94f,null);values[j]=label(cell,"",1.45f,1.22f,null);
      values[j].setTypeface(Typeface.DEFAULT_BOLD);
     }
    }
 
-   button(side,"Reset trip",()->new AlertDialog.Builder(this).setMessage("Clear this trip?").setPositiveButton("Reset",(d,i)->{last=null;p.edit().remove("meters").remove("seconds").remove("top").apply();update();}).setNegativeButton("Cancel",null).show());
+   LinearLayout bar=row(side,1.2f,false);
+   record=label(bar,"Background GPS",1.6f,.96f,this::recordToggle);
+   if(!daily)button(bar,"Reset trip",()->new AlertDialog.Builder(this).setMessage("Clear this trip?").setPositiveButton("Reset",(d,i)->{trips.reset();update();}).setNegativeButton("Cancel",null).show());
   }else{
    route=label(side,"",1.6f,1.38f,()->{
     if(Listener.open!=null)try{Listener.open.send();return;}catch(Exception ignored){}
@@ -266,22 +270,25 @@ public class Home extends Activity implements LocationListener {
  void listen(){
   if(live&&permitted()&&!tracking)try{gps.requestLocationUpdates("gps",1000,0,this);tracking=true;}catch(Exception e){toast("No GPS provider");}
  }
+ void recordToggle(){
+  Intent i=new Intent(this,Recorder.class);
+  if(Recorder.active){stopService(i);return;}
+  if(!permitted()){locate();return;}
+  new AlertDialog.Builder(this).setTitle("Record with other apps open?")
+   .setMessage("GPS stays active for up to 12 hours. Only totals are saved on this device. Stop from Trip or the notification. The dashboard always counts valid fixes while visible.")
+   .setPositiveButton("Start",(d,n)->{try{startForegroundService(i);}catch(Exception e){toast("Recording unavailable");}})
+   .setNegativeButton("Cancel",null).show();
+ }
  public void onLocationChanged(Location l){
-  if(!live||now()-l.getElapsedRealtimeNanos()/1000000>5000||l.getAccuracy()>60)return;
-  accuracy=l.getAccuracy();speed=l.hasSpeed()?l.getSpeed():-1;fix=l.getElapsedRealtimeNanos()/1000000;
-  if(speed>=0&&last!=null){
-   float dt=(l.getElapsedRealtimeNanos()-last.getElapsedRealtimeNanos())/1e9f;
-   if(dt>0&&dt<6){
-    float distance=(speed+last.getSpeed())*.5f*dt;
-    p.edit().putFloat("meters",pref("meters")+(distance>dt?distance:0)).putFloat("seconds",pref("seconds")+dt).putFloat("top",Math.max(pref("top"),speed)).apply();
-   }
-  }
-  last=speed<0?null:l;
+  if(!live||!Trips.fresh(l))return;
+  accuracy=l.getAccuracy();speed=l.hasSpeed()&&Float.isFinite(l.getSpeed())?l.getSpeed():-1;
+  fix=l.getElapsedRealtimeNanos()/1000000;
+  if(!Recorder.active)trips.record(l);
   if(flag("weather")&&System.currentTimeMillis()-p.getLong("stamp",0)>1800000&&(attempt==0||now()-attempt>300000)&&!busy)fetch(l);
  }
  public void onStatusChanged(String s,int i,Bundle b){}
  public void onProviderEnabled(String s){}
- public void onProviderDisabled(String s){speed=-1;last=null;}
+ public void onProviderDisabled(String s){speed=-1;trips.gap();}
  void weatherPrompt(){
   new AlertDialog.Builder(this).setTitle("Weather · Open-Meteo").setMessage(flag("weather")?"Temperature updates every 30 minutes with a GPS fix. Disable to clear the cache.":"Send approximate coordinates rounded to 0.1° to Open-Meteo for temperature? Requires GPS and internet.").setPositiveButton(flag("weather")?"Disable":"Enable",(d,i)->{
    p.edit().remove("stamp").remove("temp").apply();attempt=0;flip("weather");if(flag("weather")&&!permitted())locate();
@@ -310,17 +317,25 @@ public class Home extends Activity implements LocationListener {
   showText(weather,!flag("weather")?"Weather":!p.contains("stamp")?"Weather —":Math.round(flag("km")?temp:temp*1.8+32)+(flag("km")?"°C":"°F")+(System.currentTimeMillis()-p.getLong("stamp",0)>3600000?" · old":""));
   if(route!=null){navigation();media();}
   if(page==2){
-   float seconds=pref("seconds");int m=(int)seconds/60;
+   trips.rollover();
+   Trip t=daily?trips.today:trips.current;
    String u=flag("km")?" km/h":" mph";
-   showText(values[0],String.format(Locale.US,"%.1f %s",pref("meters")/(flag("km")?1000:1609.344),flag("km")?"km":"mi"));
-   showText(values[1],String.format(Locale.US,"%dh %02dm",m/60,m%60));
-   showText(values[2],convert(pref("meters")/Math.max(1,seconds))+u);
-   showText(values[3],convert(pref("top"))+u);
+   showText(values[0],String.format(Locale.US,"%.1f %s",t.meters/(flag("km")?1000:1609.344),flag("km")?"km":"mi"));
+   showText(values[1],duration(t.seconds));
+   showText(values[2],convert((float)(t.meters/Math.max(1,t.seconds)))+u);
+   showText(values[3],convert(t.peak)+u);
+   showText(values[4],duration(t.seconds-t.stopped-(daily?0:trips.unclassified)));
+   showText(values[5],duration(t.stopped));
+   showText(record,Recorder.active?"Stop background GPS":"Background GPS");
   }
+ }
+ String duration(double s){
+  int n=(int)Math.max(0,s);
+  return n>=3600?String.format(Locale.US,"%dh %02dm",n/3600,(n/60)%60):String.format(Locale.US,"%dm %02ds",n/60,n%60);
  }
  Runnable tick=new Runnable(){public void run(){if(live){update();h.postDelayed(this,flag("lite")?2000:1000);}}};
  protected void onResume(){super.onResume();live=true;listen();tick.run();options.startup();}
- protected void onPause(){live=false;h.removeCallbacks(options.launch);h.removeCallbacks(tick);if(tracking)try{gps.removeUpdates(this);}catch(Exception ignored){}tracking=false;last=null;speed=-1;player=null;super.onPause();}
+ protected void onPause(){live=false;h.removeCallbacks(options.launch);h.removeCallbacks(tick);if(tracking)try{gps.removeUpdates(this);}catch(Exception ignored){}tracking=false;if(!Recorder.active)trips.gap();speed=-1;player=null;super.onPause();}
  protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);if(side!=null)panel(0);}
  public void onBackPressed(){if(page!=0)panel(0);else if(!getIntent().hasCategory(Intent.CATEGORY_HOME))super.onBackPressed();}
 }
