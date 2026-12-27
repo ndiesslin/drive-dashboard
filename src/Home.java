@@ -132,8 +132,17 @@ public class Home extends Activity implements LocationListener {
   if(result==RESULT_OK&&data!=null)Support.complete(this,request,data.getData());
  }
  void apps(int slot){options.drawer(slot);}
+ float downY;boolean fromHeader;
  public boolean dispatchTouchEvent(MotionEvent e){
-  if(e.getActionMasked()==MotionEvent.ACTION_DOWN)h.removeCallbacks(options.launch);
+  if(e.getActionMasked()==MotionEvent.ACTION_DOWN){
+   h.removeCallbacks(options.launch);
+   downY=e.getY();fromHeader=unit>0&&downY<unit*3.5f&&side!=null;
+  }
+  if(fromHeader&&e.getActionMasked()==MotionEvent.ACTION_MOVE&&e.getY()-downY>unit*2){
+   fromHeader=false;
+   MotionEvent cancel=MotionEvent.obtain(e);cancel.setAction(MotionEvent.ACTION_CANCEL);
+   super.dispatchTouchEvent(cancel);cancel.recycle();panel(1);return true;
+  }
   return super.dispatchTouchEvent(e);
  }
  void button(LinearLayout l,String t,Runnable action){label(l,t,1,1,action);}
@@ -244,7 +253,12 @@ public class Home extends Activity implements LocationListener {
  }
  void mute(){try{audio.adjustStreamVolume(MUSIC,AudioManager.ADJUST_TOGGLE_MUTE,0);}catch(Exception e){toast("Mute unavailable");}volume();}
  void showText(TextView t,String value){if(!value.contentEquals(t.getText()))t.setText(value);}
- void volume(){showText(level,audio.isStreamMute(MUSIC)?"Muted":"VOL  "+audio.getStreamVolume(MUSIC));dial.invalidate();}
+ int shownVolume=-1;float shownSpeed=Float.NaN;
+ void volume(){
+  int v=audio.getStreamVolume(MUSIC);
+  showText(level,audio.isVolumeFixed()?"Fixed":audio.isStreamMute(MUSIC)?"Muted":"VOL  "+v);
+  if(shownVolume!=v||shownSpeed!=speed){shownVolume=v;shownSpeed=speed;dial.invalidate();}
+ }
  class Dial extends View {
   Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);float angle,value;
   Dial(){super(Home.this);setContentDescription("Media volume ring. Tap speed for GPS settings.");setOnClickListener(v->locate());}
@@ -252,7 +266,7 @@ public class Home extends Activity implements LocationListener {
    float r=Math.min(getWidth()*.44f,getHeight()*.5f);c.translate(getWidth()/2f,getHeight()*.565f);
    ink.setColor(fg);ink.setStyle(Paint.Style.STROKE);ink.setStrokeCap(Paint.Cap.ROUND);ink.setStrokeWidth(r*.022f);
    c.save();c.rotate(135);for(int i=0;i<=54;i++){c.drawLine(r*.985f,0,r*1.015f,0,ink);c.rotate(5);}c.restore();
-   ink.setStrokeWidth(r*.12f);c.drawArc(-r,-r,r,r,135,270f*audio.getStreamVolume(MUSIC)/volMax,false,ink);
+   ink.setStrokeWidth(r*.12f);c.drawArc(-r,-r,r,r,135,270f*shownVolume/volMax,false,ink);
    ink.setStyle(Paint.Style.FILL);ink.setTextAlign(Paint.Align.CENTER);ink.setTextSize(r*.12f);ink.setLetterSpacing(.16f);
    c.drawText(flag("km")?"KM/H":"MPH",0,-r*.43f,ink);
    ink.setLetterSpacing(-.04f);ink.setTextSize(r*.87f);ink.setFakeBoldText(true);c.drawText(speed<0?"—":""+convert(speed),0,r*.355f,ink);ink.setFakeBoldText(false);
@@ -298,7 +312,7 @@ public class Home extends Activity implements LocationListener {
  void update(){
   if(dial==null||unit==0)return;
   if((fg==Color.BLACK)!=options.day()){layout();return;}
-  if(now()-fix>5000)speed=-1;
+  if(now()-fix>5000||!permitted())speed=-1;
   volume();
   showText(weather,forecast.label());
   if(route!=null){navigation();media();}
@@ -322,6 +336,6 @@ public class Home extends Activity implements LocationListener {
  Runnable tick=new Runnable(){public void run(){if(live){update();h.postDelayed(this,flag("lite")?2000:1000);}}};
  protected void onResume(){super.onResume();live=true;listen();tick.run();options.startup();}
  protected void onPause(){live=false;h.removeCallbacks(options.launch);h.removeCallbacks(tick);if(tracking)try{gps.removeUpdates(this);}catch(Exception ignored){}tracking=false;if(!Recorder.active)trips.gap();speed=-1;player=null;super.onPause();}
- protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);if(side!=null)panel(0);}
+ protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);if(side!=null&&page!=0)panel(0);}
  public void onBackPressed(){if(page!=0)panel(0);else if(!getIntent().hasCategory(Intent.CATEGORY_HOME))super.onBackPressed();}
 }

@@ -12,13 +12,10 @@ final class Options {
  final SharedPreferences p;
  Options(Home a){home=a;p=a.p;}
 
- static boolean daytime(int minute,int start,int end){
-  return start<end ? minute>=start && minute<end : minute>=start || minute<end;
- }
  boolean day(){
   if(!home.flag("auto"))return home.flag("day");
   Calendar c=Calendar.getInstance();
-  return daytime(c.get(Calendar.HOUR_OF_DAY)*60+c.get(Calendar.MINUTE),p.getInt("sunrise",420),p.getInt("sunset",1140));
+  return Schedule.daytime(c.get(Calendar.HOUR_OF_DAY)*60+c.get(Calendar.MINUTE),p.getInt("sunrise",420),p.getInt("sunset",1140));
  }
  void manual(){
   p.edit().putBoolean("day",!day()).putBoolean("auto",false).apply();
@@ -118,16 +115,16 @@ final class Options {
     .setNegativeButton("Close",null).create();
   GridView grid=new GridView(home);grid.setNumColumns(4);grid.setBackgroundColor(home.bg);
   grid.setAdapter(new BaseAdapter(){
-   public int getCount(){return list.size()+(slot==-1?0:1);}
+   public int getCount(){return list.size();}
    public Object getItem(int i){return i<list.size()?list.get(i):null;}
    public long getItemId(int i){return i;}
    public android.view.View getView(int i,android.view.View recycled,android.view.ViewGroup group){
     TextView t=recycled==null?new TextView(home):(TextView)recycled;
-    String title=i<list.size()?list.get(i).loadLabel(pm).toString():slot>=0?"Clear slot":slot==-2?"None":"System";
+    String title=list.get(i).loadLabel(pm).toString();
     t.setGravity(17);t.setText(title);t.setTextColor(home.fg);t.setMaxLines(2);
     t.setEllipsize(android.text.TextUtils.TruncateAt.END);
     home.icon(t,title);home.plain(t);
-    t.setLayoutParams(new AbsListView.LayoutParams(-1,home.unit*6));
+    t.setLayoutParams(new AbsListView.LayoutParams(-1,home.unit*5));
     return t;
    }
   });
@@ -140,6 +137,10 @@ final class Options {
    SharedPreferences.Editor e=p.edit().putString(key,c==null?"":c.flattenToString());
    if(slot==-2){e.putInt("started",boot());home.toast(c==null?"Startup disabled":"Opens once after reboot when set as Home");}
    e.apply();home.layout();
+  });
+  if(slot!=-1)dialog.setButton(AlertDialog.BUTTON_NEUTRAL,slot>=0?"Clear slot":slot==-2?"Disable":"Use system",(d,i)->{
+   String key=slot>=0?"pin"+slot:slot==-2?"startup":"maps";
+   p.edit().remove(key).apply();home.layout();
   });
   dialog.setView(grid);dialog.show();
   dialog.getWindow().setLayout((int)(home.base.getWidth()*.91),(int)(home.base.getHeight()*.94));
