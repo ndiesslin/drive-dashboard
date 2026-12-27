@@ -610,7 +610,21 @@ public class Home extends Activity implements LocationListener {
   }
 
   void change(int delta) {
-    set(audio.getStreamVolume(MUSIC) + delta);
+    if (flag("steps")) {
+      if (audio.isVolumeFixed()) {
+        toast("Use the head unit volume controls");
+        return;
+      }
+      try {
+        audio.adjustStreamVolume(
+            MUSIC,
+            delta > 0 ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER,
+            AudioManager.FLAG_SHOW_UI);
+      } catch (RuntimeException error) {
+        toast("Media volume unavailable");
+      }
+      volume();
+    } else set(audio.getStreamVolume(MUSIC) + delta);
   }
 
   void set(int value) {
@@ -656,6 +670,7 @@ public class Home extends Activity implements LocationListener {
   class Dial extends View {
     Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
     float angle, value;
+    boolean steps;
 
     Dial() {
       super(Home.this);
@@ -706,7 +721,12 @@ public class Home extends Activity implements LocationListener {
         if (radius > 1.24) return false;
         ring = radius > .7;
         angle = t;
-        value = audio.getStreamVolume(MUSIC);
+        steps = flag("steps");
+        value = steps ? 0 : audio.getStreamVolume(MUSIC);
+        if (ring && audio.isVolumeFixed()) {
+          toast("Use the head unit volume controls");
+          return false;
+        }
       }
       if (!ring) return super.onTouchEvent(e);
       if (e.getActionMasked() == MotionEvent.ACTION_MOVE) {
@@ -720,12 +740,18 @@ public class Home extends Activity implements LocationListener {
         }
         float d = t - angle;
         angle = t;
-        value =
-            Math.max(
-                0,
-                Math.min(
-                    volMax,
-                    value + (float) Math.atan2(Math.sin(d), Math.cos(d)) * volMax / 4.712f));
+        float delta = (float) Math.atan2(Math.sin(d), Math.cos(d));
+        // Reject discontinuities when a finger skips across the center.
+        if (Math.abs(delta) > 1.1f) return true;
+        if (steps) {
+          value += delta;
+          if (Math.abs(value) >= 0.18f) {
+            change(value > 0 ? 1 : -1);
+            value = 0;
+          }
+          return true;
+        }
+        value = Math.max(0, Math.min(volMax, value + delta * volMax / 4.712f));
         if (Math.round(value) != audio.getStreamVolume(MUSIC)) set(Math.round(value));
       }
       return true;

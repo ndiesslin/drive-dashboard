@@ -3,6 +3,7 @@ package local.drive.dashboard;
 import android.app.*;
 import android.content.*;
 import android.content.pm.*;
+import android.content.res.Configuration;
 import android.provider.Settings;
 import android.widget.*;
 import java.util.*;
@@ -16,7 +17,27 @@ final class Options {
     p = a.p;
   }
 
+  int systemMode() {
+    return home.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+  }
+
+  String signal() {
+    switch (systemMode()) {
+      case Configuration.UI_MODE_NIGHT_YES:
+        return "Night";
+      case Configuration.UI_MODE_NIGHT_NO:
+        return "Day";
+      default:
+        return "Unknown";
+    }
+  }
+
   boolean day() {
+    if (home.flag("followSystem")) {
+      int mode = systemMode();
+      if (mode == Configuration.UI_MODE_NIGHT_YES) return false;
+      if (mode == Configuration.UI_MODE_NIGHT_NO) return true;
+    }
     if (!home.flag("auto")) return home.flag("day");
     Calendar c = Calendar.getInstance();
     return Schedule.daytime(
@@ -26,7 +47,11 @@ final class Options {
   }
 
   void manual() {
-    p.edit().putBoolean("day", !day()).putBoolean("auto", false).apply();
+    p.edit()
+        .putBoolean("day", !day())
+        .putBoolean("followSystem", false)
+        .putBoolean("auto", false)
+        .apply();
     home.layout();
   }
 
@@ -47,6 +72,7 @@ final class Options {
                 p.edit()
                     .putInt("sunrise", day)
                     .putInt("sunset", t)
+                    .putBoolean("followSystem", false)
                     .putBoolean("auto", true)
                     .apply();
                 home.layout();
@@ -63,18 +89,27 @@ final class Options {
     String[] entries = {
       "Light",
       "Dark",
-      "Schedule · " + time(p.getInt("sunrise", 420)) + " – " + time(p.getInt("sunset", 1140))
+      "Schedule · " + time(p.getInt("sunrise", 420)) + " – " + time(p.getInt("sunset", 1140)),
+      "Follow Android · " + signal()
     };
     new AlertDialog.Builder(home)
         .setTitle("Display mode")
         .setSingleChoiceItems(
             entries,
-            home.flag("auto") ? 2 : day() ? 0 : 1,
+            home.flag("followSystem") ? 3 : home.flag("auto") ? 2 : day() ? 0 : 1,
             (d, i) -> {
               d.dismiss();
               if (i == 2) chooseTime(true, 0);
-              else {
-                p.edit().putBoolean("day", i == 0).putBoolean("auto", false).apply();
+              else if (i == 3) {
+                p.edit().putBoolean("followSystem", true).apply();
+                home.layout();
+                home.toast("Follows Android night mode when available");
+              } else {
+                p.edit()
+                    .putBoolean("day", i == 0)
+                    .putBoolean("followSystem", false)
+                    .putBoolean("auto", false)
+                    .apply();
                 home.layout();
               }
             })
@@ -112,10 +147,29 @@ final class Options {
     home.getWindow().setAttributes(lp);
   }
 
+  void volumeMode() {
+    new AlertDialog.Builder(home)
+        .setTitle("Volume control")
+        .setSingleChoiceItems(
+            new String[] {"Direct media level", "Media steps · show Android volume"},
+            home.flag("steps") ? 1 : 0,
+            (dialog, i) -> {
+              p.edit().putBoolean("steps", i == 1).apply();
+              dialog.dismiss();
+              if (home.audio.isVolumeFixed())
+                home.toast("Android reports fixed volume. Use the physical controls.");
+            })
+        .show();
+  }
+
   void menu() {
     String[] items = {
       "Device diagnostics",
-      "Display mode · " + (home.flag("auto") ? "scheduled" : day() ? "light" : "dark"),
+      "Display mode · "
+          + (home.flag("followSystem")
+              ? "Android · " + signal()
+              : home.flag("auto") ? "scheduled" : day() ? "light" : "dark"),
+      "Volume control · " + (home.flag("steps") ? "steps" : "direct"),
       "Startup app · " + startName(),
       "Navigation app · " + appName("maps", "System"),
       "Back up settings",
@@ -138,31 +192,34 @@ final class Options {
                   display();
                   break;
                 case 2:
-                  home.apps(-2);
+                  volumeMode();
                   break;
                 case 3:
-                  home.apps(-3);
+                  home.apps(-2);
                   break;
                 case 4:
-                  Support.choose(home, Support.SAVE);
+                  home.apps(-3);
                   break;
                 case 5:
-                  Support.choose(home, Support.LOAD);
+                  Support.choose(home, Support.SAVE);
                   break;
                 case 6:
-                  home.flip("right");
+                  Support.choose(home, Support.LOAD);
                   break;
                 case 7:
-                  home.flip("clock24");
+                  home.flip("right");
                   break;
                 case 8:
+                  home.flip("clock24");
+                  break;
+                case 9:
                   home.flip("lite");
                   home.toast(
                       home.flag("lite")
                           ? "Slower updates and hourly weather"
                           : "Standard refresh rates");
                   break;
-                case 9:
+                case 10:
                   home.start(new Intent(Settings.ACTION_SETTINGS));
                   break;
               }

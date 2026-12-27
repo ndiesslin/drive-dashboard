@@ -1,9 +1,9 @@
-DRIVE DASHBOARD 1.0 RC1
+DRIVE DASHBOARD 1.0 RC2
 Android 9 landscape • local.drive.dashboard
 
 Install while parked
 1. Note your factory Home app and how to reopen it. Keep it installed.
-2. Copy Drive-Dashboard-1.0-rc1.apk to USB, open it in the head unit file manager and choose Install or Update. Use the same signer to keep your pins. If Android asks, allow installation from that file manager and revoke it afterward. Do not bypass device-management restrictions.
+2. Copy Drive-Dashboard-1.0-rc2.apk to USB, open it in the head unit file manager and choose Install or Update. Use the same signer to keep your pins. If Android asks, allow installation from that file manager and revoke it afterward. Do not bypass device-management restrictions.
 3. Open Drive Dashboard from the app drawer. Choose Just once if a Home chooser appears. The dock works without location or notification access.
 4. Test the dial at a low speaker volume. Try one + and one −, drag along the ring, and tap VOL to mute. Confirm actual sound changes. Android's media stream can be independent of the factory amplifier or radio.
 5. Verify factory reverse camera, steering-wheel controls, radio and calls, then ignition sleep and wake before selecting a permanent default. Check the factory controls again after selecting Home.
@@ -24,3 +24,8 @@ For hardware-specific problems
 Open Settings > Preferences > Device diagnostics > Export text. The report omits coordinates, app lists, notifications and media titles. Review it before sharing. Include the head-unit make and model, audio source, what you tapped and what happened. If the file picker is absent, take a photo of the diagnostics panel while parked.
 
 This is a release candidate for testing on the target device. Emulator results cannot verify proprietary radio, amplifier, CAN bus, camera, Bluetooth or ignition behavior.
+
+RC2 hardware compatibility checks (parked)
+• Settings > Preferences > Volume control > Media steps. Try the minus button first while playing a local Android source quietly. Then drag the ring a short distance. This mode shows the Android media volume overlay. Direct media level remains the default. Neither mode can override fixed volume or reach an amplifier outside Android's media stream.
+• Settings > Preferences > Display mode > Follow Android. This tracks Android's day/night configuration, not screen brightness. The unit must expose headlight state through that configuration. The quick light/dark override switches to manual mode. Schedule remains available.
+• If needed, open Device diagnostics separately with lights on and off. Compare Android display signal and media volume against the physical controls. The report is a snapshot. Close and reopen it to refresh.

@@ -74,6 +74,10 @@ final class Support {
         + (a.speed < 0
             ? "unavailable"
             : Math.max(0, a.now() - a.fix) / 1000 + " s old · ±" + Math.round(a.accuracy) + " m")
+        + "\nAndroid display signal "
+        + a.options.signal()
+        + "\nWheel mode "
+        + (a.flag("steps") ? "steps" : "direct")
         + "\nMedia volume "
         + a.audio.getStreamVolume(Home.MUSIC)
         + " / "
@@ -121,6 +125,7 @@ final class Support {
     for (String key : TOGGLES) j.put(key, p.getBoolean(key, false));
     for (String key : PINS) j.put(key, p.getString(key, ""));
     for (String key : HOURS) j.put(key, p.getInt(key, key.equals("sunrise") ? 420 : 1140));
+    j.put("followSystem", p.getBoolean("followSystem", false));
     return j.toString(2);
   }
 
@@ -139,6 +144,7 @@ final class Support {
         edit.putInt(key, j.getInt(key));
       }
       if (j.getInt("sunrise") == j.getInt("sunset")) throw new IOException();
+      edit.putBoolean("followSystem", j.optBoolean("followSystem", false));
       int missing = 0;
       for (String key : PINS) {
         if (!(j.get(key) instanceof String)) throw new IOException();
