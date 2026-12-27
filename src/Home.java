@@ -19,6 +19,7 @@ import java.util.*;
 import org.json.*;
 
 public class Home extends Activity implements LocationListener {
+  Tachometer tach;
   Weather forecast;
   Options options;
   SharedPreferences p;
@@ -41,6 +42,7 @@ public class Home extends Activity implements LocationListener {
   public void onCreate(Bundle saved) {
     super.onCreate(saved);
     p = getSharedPreferences("dashboard", 0);
+    tach = new Tachometer(this);
     forecast = new Weather(this);
     trips = Trips.get(this);
     options = new Options(this);
@@ -359,7 +361,13 @@ public class Home extends Activity implements LocationListener {
     else start(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
   }
 
+  boolean scanWhenResumed;
+
   public void onRequestPermissionsResult(int n, String[] a, int[] r) {
+    if (n == 73 && permitted()) {
+      if (live) tach.scan();
+      else scanWhenResumed = true;
+    }
     listen();
     layout();
   }
@@ -674,8 +682,13 @@ public class Home extends Activity implements LocationListener {
 
     Dial() {
       super(Home.this);
-      setContentDescription("Media volume ring. Tap speed for GPS settings.");
-      setOnClickListener(v -> locate());
+      setContentDescription(
+          tach.visible ? "RPM. Swipe right for speed." : "Speed. Swipe left for RPM.");
+      setOnClickListener(
+          v -> {
+            if (tach.visible) tach.settings();
+            else locate();
+          });
     }
 
     protected void onDraw(Canvas c) {
@@ -698,6 +711,20 @@ public class Home extends Activity implements LocationListener {
       ink.setTextAlign(Paint.Align.CENTER);
       ink.setTextSize(r * .12f);
       ink.setLetterSpacing(.16f);
+      if (tach.visible) {
+        c.drawText("RPM", 0, -r * .43f, ink);
+        ink.setLetterSpacing(-.04f);
+        ink.setTextSize(r * (tach.rpm >= 10000 ? .53f : .66f));
+        ink.setFakeBoldText(true);
+        c.drawText(tach.rpm < 0 ? "—" : Integer.toString(tach.rpm), 0, r * .21f, ink);
+        ink.setFakeBoldText(false);
+        ink.setLetterSpacing(0);
+        ink.setTextSize(r * .12f);
+        c.drawText(tach.rpm < 0 ? tach.status : "ENGINE SPEED", 0, r * .49f, ink);
+        if (speed >= 0)
+          c.drawText(convert(speed) + (flag("km") ? " km/h" : " mph"), 0, r * .72f, ink);
+        return;
+      }
       c.drawText(flag("km") ? "KM/H" : "MPH", 0, -r * .43f, ink);
       ink.setLetterSpacing(-.04f);
       ink.setTextSize(r * (speed >= 0 && convert(speed) >= 100 ? .78f : .87f));
@@ -710,7 +737,8 @@ public class Home extends Activity implements LocationListener {
       }
     }
 
-    boolean ring;
+    boolean ring, cancelled;
+    float beginX, beginY;
 
     public boolean onTouchEvent(MotionEvent e) {
       float x = e.getX() - getWidth() / 2f,
@@ -719,6 +747,9 @@ public class Home extends Activity implements LocationListener {
       if (e.getAction() == 0) {
         double radius = Math.hypot(x, y) / Math.min(getWidth() * .44, getHeight() * .5);
         if (radius > 1.24) return false;
+        cancelled = false;
+        beginX = x;
+        beginY = y;
         ring = radius > .7;
         angle = t;
         steps = flag("steps");
@@ -728,7 +759,21 @@ public class Home extends Activity implements LocationListener {
           return false;
         }
       }
-      if (!ring) return super.onTouchEvent(e);
+      if (e.getPointerCount() > 1 || e.getActionMasked() == MotionEvent.ACTION_CANCEL)
+        cancelled = true;
+      if (cancelled) return true;
+      if (!ring) {
+        if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+          float dx = x - beginX, dy = y - beginY;
+          int slop = ViewConfiguration.get(Home.this).getScaledTouchSlop();
+          if (Math.abs(dx) > Math.max(2 * slop, getHeight() * .16f)
+              && Math.abs(dx) > 1.4f * Math.abs(dy)) {
+            if (dx < 0 && !tach.visible) tach.show(true);
+            else if (dx > 0 && tach.visible) tach.show(false);
+          } else if (Math.hypot(dx, dy) <= slop) performClick();
+        }
+        return true;
+      }
       if (e.getActionMasked() == MotionEvent.ACTION_MOVE) {
         if (e.getPointerCount() != 1) {
           ring = false;
@@ -876,6 +921,10 @@ public class Home extends Activity implements LocationListener {
   protected void onResume() {
     super.onResume();
     live = true;
+    if (scanWhenResumed) {
+      scanWhenResumed = false;
+      tach.scan();
+    } else if (tach.visible) tach.refresh();
     listen();
     tick.run();
     options.startup();
@@ -883,6 +932,7 @@ public class Home extends Activity implements LocationListener {
 
   protected void onPause() {
     live = false;
+    tach.pause();
     h.removeCallbacks(options.launch);
     h.removeCallbacks(tick);
     if (tracking)
@@ -905,6 +955,7 @@ public class Home extends Activity implements LocationListener {
 
   public void onBackPressed() {
     if (page != 0) panel(0);
+    else if (tach.visible) tach.show(false);
     else if (!getIntent().hasCategory(Intent.CATEGORY_HOME)) super.onBackPressed();
   }
 }

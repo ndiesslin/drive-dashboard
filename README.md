@@ -31,3 +31,8 @@ Run `bash test.sh` with JDK 17 for local trip, schedule and navigation rules. Fo
 * Weather is off until enabled. A request to [Open-Meteo](https://open-meteo.com/) includes GPS coordinates rounded to 0.1 degrees. Results are cached locally. Attribution and units are in the installation guide.
 * The optional notification listener has broad OS access. It reads active session metadata and navigation-category notifications locally. No message bodies, locations, app names or track titles go in diagnostic reports.
 * Backups include pinned component identifiers, units, layout, theme, schedule, clock format and low-memory preference. They never grant permissions or automatically enable tracking, weather or startup. Store the backup where other people cannot read it.
+
+## RC3 tachometer
+The dial center swipes left to engine RPM and right to speed. The Bluetooth LE client scans only on request and uses the selected adapter, with no background connection. It tries characteristic pairs under FFF0, FFE0 and Nordic UART services and requires ELM-compatible ASCII responses with a prompt. It configures the adapter for automatic protocol selection and requests only current engine RPM (service 01, PID 0C). No diagnostic codes are cleared. Do not assume a specific BLE device is compatible based only on its name.
+
+The parser tests cover fragmented replies, headers, zero, unsupported PID and malformed data. Swipe and fallback states were tested on an API 28 emulator with no BLE radio. A test-only build injected a split 41 0C 26 48 reply for the [RPM preview](docs/rc3/rpm-preview.png). The release contains no test input. Physical adapter testing is pending.
