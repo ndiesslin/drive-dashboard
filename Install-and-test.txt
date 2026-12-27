@@ -1,4 +1,4 @@
-DRIVE DASHBOARD 0.1   /   Android 9 landscape test
+DRIVE DASHBOARD 0.2   /   Android 9 landscape test
 
 While parked
 1. Note the current Home app so you can restore it. Keep the factory launcher installed.

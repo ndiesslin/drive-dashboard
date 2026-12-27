@@ -19,7 +19,7 @@ import org.json.*;
 
 public class Home extends Activity implements LocationListener {
  SharedPreferences p; AudioManager audio; LocationManager gps; Handler h=new Handler();
- LinearLayout base,side; TextView weather,route,song,level,stats,play;
+ LinearLayout base,side; TextView weather,route,song,level,play;
  Dial dial; int fg,bg,page,unit,volMax; boolean live,busy,tracking;
  MediaController player; Location last; long fix,attempt; float speed=-1;
  static final int MUSIC=AudioManager.STREAM_MUSIC;
@@ -52,22 +52,53 @@ public class Home extends Activity implements LocationListener {
   }
   add(parent,t,weight);return t;
  }
+ TextView eta,source;
+ TextView[] values=new TextView[4];
+ Drawable symbol(String id,int size){
+  Drawable d=getDrawable(getResources().getIdentifier(id,"drawable",getPackageName())).mutate();
+  d.setTint(fg);d.setBounds(0,0,size,size);return d;
+ }
+ void plain(TextView t){
+  t.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf((fg&0xffffff)|0x44000000),null,new ColorDrawable(fg)));
+ }
+ void header(LinearLayout top,String icon,String name,Runnable click){
+  LinearLayout group=row(top,1,false);group.setGravity(Gravity.CENTER);
+  group.setOnClickListener(v->click.run());group.setFocusable(true);
+  TextView t=new TextView(this);t.setText(name);t.setTextColor(fg);t.setTextSize(0,unit*1.2f);
+  t.setCompoundDrawables(symbol(icon,(int)(unit*1.7)),null,null,null);t.setCompoundDrawablePadding(unit/2);
+  group.addView(t);if(icon.equals("cloud"))weather=t;
+ }
+ void line(LinearLayout parent){
+  View l=new View(this);l.setBackgroundColor(fg);parent.addView(l,-1,1);
+ }
+ void round(LinearLayout r,String sign,int step){
+  TextView t=label(r,sign,1,2,()->change(step));
+  t.setContentDescription(step<0?"Volume down":"Volume up");
+  GradientDrawable circle=new GradientDrawable();circle.setShape(GradientDrawable.OVAL);
+  circle.setStroke(2,fg);circle.setColor(bg);
+  t.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(fg),circle,null));
+  t.setLayoutParams(new LinearLayout.LayoutParams(r.getMinimumHeight(),r.getMinimumHeight()));
+ }
  void layout(){
   if(unit==0)return;
   fg=flag("day")?Color.BLACK:Color.WHITE;bg=~fg|0xff000000;
   base.removeAllViews();base.setBackgroundColor(bg);base.setOrientation(1);
-  LinearLayout top=row(base,3,false);
-  weather=label(top,"Weather",1,1,this::weatherPrompt);
+  LinearLayout top=row(base,2.8f,false);
+  header(top,"cloud","Weather",this::weatherPrompt);
   TextClock clock=new TextClock(this);clock.setTextColor(fg);clock.setGravity(17);clock.setTextSize(0,unit*1.25f);add(top,clock,1);
-  label(top,"Settings",1,1.1f,()->panel(page==1?0:1));label(top,"Trip",1,1.1f,()->panel(page==2?0:2));
+  header(top,"sliders","Settings",()->panel(page==1?0:1));
+  header(top,"trip","Trip",()->panel(page==2?0:2));line(base);
   LinearLayout main=row(base,21,false),left=row(main,1,true);
   dial=new Dial();add(left,dial,5);
-  LinearLayout r=row(left,1,false);
-  label(r,"−",1,2,()->change(-1));level=label(r,"",1.5f,1.15f,this::mute);label(r,"+",1,2,()->change(1));
-  side=row(main,1,true);panel(page);
-  LinearLayout dock=row(base,4.5f,false);
+  LinearLayout r=row(left,1.14f,false);
+  r.setGravity(Gravity.CENTER);r.setMinimumHeight((int)(unit*3.25f));
+  int pad=(int)(base.getWidth()*.1);r.setPadding(pad,0,pad,0);
+  round(r,"−",-1);level=label(r,"",1,1.25f,this::mute);plain(level);level.setTypeface(Typeface.DEFAULT_BOLD);round(r,"+",1);
+  side=row(main,1,true);side.setPadding(unit/2,unit/2,unit*2,unit/2);panel(page);
+  LinearLayout dock=row(base,5.45f,false);
+  dock.setPadding(unit,unit/3,unit,unit/2);
   for(int i=0;i<4;i++){
-   final int slot=i;ComponentName c=pin(i);String title="+ Pin";
+   final int slot=i;ComponentName c=pin(i);String title="Pin";
    try{if(c!=null)title=getPackageManager().getActivityInfo(c,0).loadLabel(getPackageManager()).toString();}catch(Exception e){c=null;}
    final ComponentName app=c;
    TextView t=label(dock,title,1,1,()->{if(app==null)apps(slot);else launch(app);});
@@ -78,13 +109,13 @@ public class Home extends Activity implements LocationListener {
  ComponentName pin(int i){return ComponentName.unflattenFromString(p.getString("pin"+i,""));}
  void icon(TextView t,String name){
   String text=name.toLowerCase(Locale.ROOT);
-  String id=text.equals("+ pin")?"pin":text.equals("apps")?"apps":
+  String id=text.equals("pin")?"pin":text.equals("apps")?"apps":
    text.matches(".*(nav|map|waze|igo).*")?"maps":text.contains("radio")?"radio":
    text.matches(".*(music|spotify|audio|podcast).*")?"music":text.matches(".*(phone|bluetooth|dial).*")?"phone":
    text.matches(".*(video|youtube|vlc).*")?"video":text.contains("settings")?"settings":"generic";
   Drawable d=getDrawable(getResources().getIdentifier(id,"drawable",getPackageName())).mutate();
-  int size=unit*2;d.setBounds(0,0,size,size);d.setTint(fg);t.setCompoundDrawables(null,d,null,null);
-  t.setCompoundDrawablePadding(unit/5);
+  int size=(int)(unit*1.95f);d.setBounds(0,0,size,size);d.setTint(fg);t.setCompoundDrawables(null,d,null,null);
+  t.setPadding(0,unit/2,0,0);t.setCompoundDrawablePadding(unit/4);t.setTextSize(0,unit*1.09f);
  }
  void launch(ComponentName c){start(Intent.makeMainActivity(c));}
  void apps(int slot){
@@ -106,27 +137,66 @@ public class Home extends Activity implements LocationListener {
  }
  public void onRequestPermissionsResult(int n,String[] a,int[] r){listen();layout();}
  void panel(int n){
-  page=n;side.removeAllViews();stats=route=song=play=null;
+  shownRoute=null;page=n;side.removeAllViews();route=song=play=null;Arrays.fill(values,null);
   if(n==1){
+   label(side,"Quick settings",.7f,1.25f,null).setTypeface(Typeface.DEFAULT_BOLD);
    LinearLayout r=row(side,1,false);button(r,flag("day")?"Dark mode":"Light mode",()->flip("day"));button(r,"Mute / restore",this::mute);
    r=row(side,1,false);button(r,"Wi-Fi",()->start(new Intent(Settings.ACTION_WIFI_SETTINGS)));button(r,"Bluetooth",()->start(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
    r=row(side,1,false);button(r,"GPS",this::locate);button(r,"Media & route",this::access);
    r=row(side,1,false);button(r,flag("km")?"Use mph":"Use km/h",()->flip("km"));button(r,"Home app",()->start(new Intent(Settings.ACTION_HOME_SETTINGS)));
    r=row(side,1,false);button(r,"Brightness",()->start(new Intent(Settings.ACTION_DISPLAY_SETTINGS)));button(r,"Android settings",()->start(new Intent(Settings.ACTION_SETTINGS)));
   }else if(n==2){
-   label(side,"GPS TRIP  /  DASHBOARD OPEN",1,.92f,null);
-   stats=label(side,"",3,1.28f,null);stats.setMaxLines(4);
+   label(side,"Current trip",.75f,1.4f,null).setTypeface(Typeface.DEFAULT_BOLD);
+   String[] titles={"Distance","Elapsed","Average speed","Top speed"};
+   for(int i=0;i<4;i+=2){
+    LinearLayout pair=row(side,1.55f,false);
+    for(int j=i;j<i+2;j++){
+     LinearLayout cell=row(pair,1,true);line(cell);
+     label(cell,titles[j],1,.94f,null);values[j]=label(cell,"",1.45f,1.42f,null);
+     values[j].setTypeface(Typeface.DEFAULT_BOLD);
+    }
+   }
+
    button(side,"Reset trip",()->new AlertDialog.Builder(this).setMessage("Clear this trip?").setPositiveButton("Reset",(d,i)->{last=null;p.edit().remove("meters").remove("seconds").remove("top").apply();update();}).setNegativeButton("Cancel",null).show());
   }else{
-   route=label(side,"",2,1.42f,()->{
+   route=label(side,"",1.6f,1.38f,()->{
     if(Listener.open!=null)try{Listener.open.send();return;}catch(Exception ignored){}
     Intent maps=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MAPS);
     if(maps.resolveActivity(getPackageManager())!=null)start(maps);else apps(-1);
    });
-   song=label(side,"",2,1.28f,()->{if(player==null)access();else try{player.getSessionActivity().send();}catch(Exception e){apps(-1);}});
-   LinearLayout controls=row(side,1,false);button(controls,"|◀",()->control(-1));play=label(controls,"▶",1,1.55f,()->control(0));button(controls,"▶|",()->control(1));
+   plain(route);route.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);route.setCompoundDrawablePadding(unit);
+   eta=label(side,"",.62f,1.05f,route::performClick);plain(eta);eta.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);eta.setMaxLines(1);
+   line(side);
+   source=label(side,"MUSIC",.65f,.9f,null);source.setGravity(Gravity.START|Gravity.BOTTOM);source.setLetterSpacing(.14f);source.setTypeface(Typeface.DEFAULT_BOLD);
+   song=label(side,"",1.4f,1.14f,()->{if(player==null)access();else try{player.getSessionActivity().send();}catch(Exception e){apps(-1);}});
+   plain(song);song.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+   LinearLayout controls=row(side,1.08f,false);
+   label(controls,"Ⅰ◀",1,1.3f,()->control(-1)).setContentDescription("Previous");
+   play=label(controls,"▶",1,1.55f,()->control(0));play.setTextColor(bg);
+   GradientDrawable fill=new GradientDrawable();fill.setColor(fg);fill.setCornerRadius(unit*.75f);play.setBackground(fill);
+   label(controls,"▶Ⅰ",1,1.3f,()->control(1)).setContentDescription("Next");
   }
   if(n!=0)button(side,"Back to dashboard",()->panel(0));update();
+ }
+ void headline(TextView view,String title,String detail,float size){
+  android.text.SpannableString text=new android.text.SpannableString(title+(detail.isEmpty()?"":"\n"+detail));
+  text.setSpan(new android.text.style.AbsoluteSizeSpan((int)(size*unit)),0,title.length(),33);
+  text.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),0,title.length(),33);
+  view.setText(text);
+ }
+ String shownRoute;
+ void navigation(){
+  String raw=Listener.route;
+  if(raw.equals(shownRoute)&&eta.getText().toString().equals(Listener.summary))return;
+  shownRoute=raw;
+  String[] parts=raw.split("\n",2);
+  String title=parts[0],detail=parts.length>1?parts[1]:"";
+  String lower=(title+" "+detail).toLowerCase(Locale.ROOT).trim();
+  String arrow=lower.matches("^(?:.{0,16} )?turn left\\b.*")?"left":lower.matches("^(?:.{0,16} )?turn right\\b.*")?"right":lower.matches("^(?:.{0,16} )?exit right\\b.*")?"exitright":"waze";
+  route.setCompoundDrawables(symbol(arrow,unit*4),null,null,null);
+  if(raw.isEmpty())headline(route,"Open navigation","",1.84f);
+  else headline(route,title,detail,title.length()>12?1.45f:2.38f);
+  eta.setText(Listener.summary);eta.setVisibility(Listener.summary.isEmpty()?View.GONE:View.VISIBLE);
  }
  void access(){new AlertDialog.Builder(this).setMessage("Android notification access allows reading all notifications. This app uses active media sessions and navigation notifications locally. Some players and navigation apps may not share details.").setPositiveButton("Open settings",(d,i)->start(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))).setNegativeButton("Cancel",null).show();}
  boolean playing(MediaController c){PlaybackState st=c.getPlaybackState();return st!=null&&st.getState()==PlaybackState.STATE_PLAYING;}
@@ -140,7 +210,10 @@ public class Home extends Activity implements LocationListener {
    if(player!=null){on=playing(player);MediaMetadata m=player.getMetadata();info=player.getPackageName();
     if(m!=null){MediaDescription d=m.getDescription();if(d.getTitle()!=null)info=d.getTitle()+(d.getSubtitle()==null?"":"\n"+d.getSubtitle());}}
   }catch(RuntimeException ignored){}
-  song.setText(info);play.setText(on?"Ⅱ":"▶");
+  String[] parts=info.split("\n",2);
+  source.setText(player==null?"MEDIA":"NOW PLAYING");
+  headline(song,parts[0],parts.length>1?parts[1]:"",1.72f);
+  play.setContentDescription(on?"Pause":"Play");play.setText(on?"Ⅱ":"▶");
  }
  void control(int i){
   if(player==null){if(song.getText().toString().startsWith("No active"))toast("Start playback in a media app first");else access();return;}
@@ -158,13 +231,13 @@ public class Home extends Activity implements LocationListener {
   Dial(){super(Home.this);setContentDescription("Media volume ring. Tap speed for GPS settings.");setOnClickListener(v->locate());}
   protected void onDraw(Canvas c){
    float r=Math.min(getWidth()*.44f,getHeight()*.5f);c.translate(getWidth()/2f,getHeight()*.565f);
-   ink.setColor(fg);ink.setStyle(Paint.Style.STROKE);ink.setStrokeCap(Paint.Cap.ROUND);ink.setStrokeWidth(r*.018f);
-   c.save();c.rotate(135);for(int i=0;i<=54;i++){c.drawLine(r*.96f,0,r*1.04f,0,ink);c.rotate(5);}c.restore();
+   ink.setColor(fg);ink.setStyle(Paint.Style.STROKE);ink.setStrokeCap(Paint.Cap.ROUND);ink.setStrokeWidth(r*.022f);
+   c.save();c.rotate(135);for(int i=0;i<=54;i++){c.drawLine(r*.985f,0,r*1.015f,0,ink);c.rotate(5);}c.restore();
    ink.setStrokeWidth(r*.12f);c.drawArc(-r,-r,r,r,135,270f*audio.getStreamVolume(MUSIC)/volMax,false,ink);
-   ink.setStyle(Paint.Style.FILL);ink.setTextAlign(Paint.Align.CENTER);ink.setTextSize(r*.15f);
-   c.drawText(flag("km")?"KM/H":"MPH",0,-r*.39f,ink);
-   ink.setTextSize(r*.81f);ink.setFakeBoldText(true);c.drawText(speed<0?"—":""+convert(speed),0,r*.31f,ink);ink.setFakeBoldText(false);
-   if(speed<0){ink.setTextSize(r*.13f);c.drawText(permitted()?"Waiting for GPS":"Enable GPS",0,r*.57f,ink);}
+   ink.setStyle(Paint.Style.FILL);ink.setTextAlign(Paint.Align.CENTER);ink.setTextSize(r*.12f);ink.setLetterSpacing(.16f);
+   c.drawText(flag("km")?"KM/H":"MPH",0,-r*.43f,ink);
+   ink.setLetterSpacing(-.04f);ink.setTextSize(r*.87f);ink.setFakeBoldText(true);c.drawText(speed<0?"—":""+convert(speed),0,r*.355f,ink);ink.setFakeBoldText(false);
+   if(speed<0){ink.setTextSize(r*.13f);c.drawText(permitted()?"Waiting for GPS":"Enable GPS",0,r*.61f,ink);}
   }
   boolean ring;
   public boolean onTouchEvent(MotionEvent e){
@@ -222,10 +295,14 @@ public class Home extends Activity implements LocationListener {
   volume();
   float temp=pref("temp");
   weather.setText(!flag("weather")?"Weather":!p.contains("stamp")?"Weather —":Math.round(flag("km")?temp:temp*1.8+32)+(flag("km")?"°C":"°F")+(System.currentTimeMillis()-p.getLong("stamp",0)>3600000?" · old":""));
-  if(route!=null){route.setText(Listener.route.isEmpty()?"Open navigation":Listener.route);media();}
-  if(stats!=null){
+  if(route!=null){navigation();media();}
+  if(page==2){
    float seconds=pref("seconds");int m=(int)seconds/60;
-   stats.setText(String.format(Locale.US,"%.1f %s  ·  %dh %02dm\nAverage  %d %s\nTop  %d %s",pref("meters")/(flag("km")?1000:1609.344),flag("km")?"km":"mi",m/60,m%60,convert(pref("meters")/Math.max(1,seconds)),flag("km")?"km/h":"mph",convert(pref("top")),flag("km")?"km/h":"mph"));
+   String u=flag("km")?" km/h":" mph";
+   values[0].setText(String.format(Locale.US,"%.1f %s",pref("meters")/(flag("km")?1000:1609.344),flag("km")?"km":"mi"));
+   values[1].setText(String.format(Locale.US,"%dh %02dm",m/60,m%60));
+   values[2].setText(convert(pref("meters")/Math.max(1,seconds))+u);
+   values[3].setText(convert(pref("top"))+u);
   }
  }
  Runnable tick=new Runnable(){public void run(){if(live){update();h.postDelayed(this,1000);}}};
