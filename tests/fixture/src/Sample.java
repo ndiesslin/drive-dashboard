@@ -1,12 +1,17 @@
 package local.sample.drive;
 
 import android.app.*;
+import android.content.Intent;
 import android.media.*;
 import android.media.session.*;
+import android.view.KeyEvent;
 
 public class Sample extends Activity {
   static MediaSession session;
   static AudioTrack silence;
+  boolean podcast;
+  long position;
+  int currentState;
 
   public void onCreate(android.os.Bundle b) {
     super.onCreate(b);
@@ -22,16 +27,37 @@ public class Sample extends Activity {
             .setSubText("8:54 PM arrival · 12 min · 6.8 mi")
             .setOngoing(true)
             .build());
+    if (session != null) session.release();
+    podcast = getIntent().getBooleanExtra("podcast", false);
+    position = podcast ? 60000 : 0;
     session = new MediaSession(this, "demo");
     session.setMetadata(
         new MediaMetadata.Builder()
-            .putString(MediaMetadata.METADATA_KEY_TITLE, "Westbound")
+            .putString(
+                MediaMetadata.METADATA_KEY_TITLE, podcast ? "The Morning Drive" : "Westbound")
+            .putString(MediaMetadata.METADATA_KEY_GENRE, podcast ? "Podcast" : "Music")
+            .putLong(MediaMetadata.METADATA_KEY_DURATION, 1800000)
             .putString(MediaMetadata.METADATA_KEY_ARTIST, "June Harbor")
             .build());
     session.setCallback(
         new MediaSession.Callback() {
           public void onPause() {
-            state(2);
+            if (!podcast) state(2);
+          }
+
+          public boolean onMediaButtonEvent(Intent intent) {
+            KeyEvent event = intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
+            if (podcast && event != null && event.getKeyCode() == KeyEvent.KEYCODE_MEDIA_PAUSE) {
+              if (event.getAction() == KeyEvent.ACTION_DOWN) state(2);
+              return true;
+            }
+            return super.onMediaButtonEvent(intent);
+          }
+
+          public void onSeekTo(long pos) {
+            position = pos;
+            state(currentState);
+            android.util.Log.i("DashboardFixture", "seek=" + pos);
           }
 
           public void onPlay() {
@@ -64,6 +90,11 @@ public class Sample extends Activity {
   }
 
   void state(int i) {
-    session.setPlaybackState(new PlaybackState.Builder().setActions(6).setState(i, 0, 1).build());
+    currentState = i;
+    session.setPlaybackState(
+        new PlaybackState.Builder()
+            .setActions(podcast ? 6 | PlaybackState.ACTION_SEEK_TO : 6)
+            .setState(i, position, i == 3 ? 1 : 0)
+            .build());
   }
 }

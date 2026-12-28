@@ -33,9 +33,27 @@ final class Weather {
     return Math.round(home.flag("km") ? c : c * 1.8 + 32) + (home.flag("km") ? "°C" : "°F");
   }
 
+  boolean connected() {
+    try {
+      return home.getSystemService(android.net.ConnectivityManager.class).getActiveNetwork()
+          != null;
+    } catch (RuntimeException e) {
+      return true;
+    } // Let the actual request decide on vendor ROMs.
+  }
+
+  String missing() {
+    if (!home.permitted()) return "Allow GPS";
+    if (home.gps == null || !home.gps.isProviderEnabled("gps")) return "GPS off";
+    if (!connected()) return "Offline";
+    if (busy) return "Updating…";
+    if (failed) return "Retry";
+    return "Finding GPS";
+  }
+
   String label() {
     if (!enabled()) return "Weather";
-    if (!p.contains("stamp")) return busy ? "Updating…" : failed ? "Offline" : "Weather —";
+    if (!p.contains("stamp")) return missing();
     return temp(p.getFloat("temp", 0)) + (age() > 3600000 || age() < 0 || failed ? " · old" : "");
   }
 
@@ -56,11 +74,26 @@ final class Weather {
   String details() {
     if (!enabled())
       return "Allow Open-Meteo to receive approximate GPS coordinates rounded to 0.1° for weather?"
-                 + " Requires GPS and internet. No route history is sent.";
-    if (!p.contains("stamp"))
-      return failed
-          ? "Weather unavailable. Check internet and GPS."
-          : "Waiting for a GPS fix and weather data.";
+                 + " Requires GPS and internet via Wi-Fi, a phone hotspot or onboard data. No route"
+                 + " history is sent.";
+    if (!p.contains("stamp")) {
+      switch (missing()) {
+        case "Allow GPS":
+          return "Allow location access to get local weather.";
+        case "GPS off":
+          return "Turn on GPS in the head unit’s location settings.";
+        case "Offline":
+          return "Connect the head unit to Wi-Fi, a phone hotspot or onboard data. Bluetooth audio"
+                     + " alone does not share internet.";
+        case "Retry":
+          return "The forecast request failed. Check internet access and the head unit clock, then"
+                     + " refresh.";
+        case "Updating…":
+          return "Downloading the forecast…";
+        default:
+          return "Waiting for a GPS fix. Check the antenna and try outdoors.";
+      }
+    }
     StringBuilder b = new StringBuilder(label() + "  " + condition(p.getInt("condition", -1)));
     b.append("\nUpdated ")
         .append(
@@ -82,7 +115,8 @@ final class Weather {
       }
     } catch (JSONException ignored) {
     }
-    if (failed) b.append("\nRefresh failed. Showing saved weather.");
+    if (!connected()) b.append("\nOffline · showing saved weather.");
+    else if (failed) b.append("\nRefresh failed. Showing saved weather.");
     return b.toString();
   }
 
@@ -94,12 +128,23 @@ final class Weather {
             .setNegativeButton("Close", null);
     if (enabled()) {
       dialog.setPositiveButton(
-          "Refresh",
+          !home.permitted()
+              ? "Allow location"
+              : missing().equals("GPS off")
+                  ? "GPS settings"
+                  : !connected() ? "Wi-Fi settings" : "Refresh",
           (d, i) -> {
             attempt = 0;
             p.edit().putBoolean("forceWeather", true).apply();
             if (!home.permitted()) home.locate();
-            else home.toast("Refresh on next GPS fix");
+            else if (missing().equals("GPS off")) home.locate();
+            else if (!connected())
+              home.start(
+                  new android.content.Intent(android.provider.Settings.ACTION_WIFI_SETTINGS));
+            else {
+              failed = false;
+              home.toast("Refresh on next GPS fix");
+            }
           });
       dialog.setNeutralButton(
           "Disable",
@@ -128,11 +173,16 @@ final class Weather {
   }
 
   void onFix(Location l) {
-    if (!enabled() || busy || (attempt != 0 && home.now() - attempt < 300000)) return;
+    if (!enabled() || busy) return;
     if (p.contains("hours")
         && age() >= 0
         && age() < (home.flag("lite") ? 3600000 : 1800000)
         && !home.flag("forceWeather")) return;
+    if (!connected()) {
+      attempt = 0;
+      return;
+    }
+    if (attempt != 0 && home.now() - attempt < 300000) return;
     int token = generation;
     busy = true;
     attempt = home.now();

@@ -32,6 +32,7 @@ public class Home extends Activity implements LocationListener {
   int fg, bg, page, unit, volMax;
   boolean live, tracking;
   MediaController player;
+  final Playback playback = new Playback(this);
   Trips trips;
   boolean daily;
   TextView record;
@@ -498,14 +499,31 @@ public class Home extends Activity implements LocationListener {
       plain(song);
       song.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
       LinearLayout controls = row(side, 1.08f, false);
-      label(controls, "Ⅰ◀", 1, 1.3f, () -> control(-1)).setContentDescription("Previous");
+      playback.back = label(controls, "Ⅰ◀", 1, 1.3f, () -> control(-1));
       play = label(controls, "▶", 1, 1.55f, () -> control(0));
-      play.setTextColor(bg);
-      GradientDrawable fill = new GradientDrawable();
-      fill.setColor(fg);
-      fill.setCornerRadius(unit * .75f);
-      play.setBackground(fill);
-      label(controls, "▶Ⅰ", 1, 1.3f, () -> control(1)).setContentDescription("Next");
+      playback.pause =
+          label(controls, "Ⅱ", 1, 1.55f, () -> playback.phoneKey(KeyEvent.KEYCODE_MEDIA_PAUSE));
+      playback.pause.setContentDescription("Pause");
+      play.setOnLongClickListener(
+          v -> {
+            playback.phoneKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+            return true;
+          });
+      for (TextView center : new TextView[] {play, playback.pause}) {
+        center.setTextColor(bg);
+        GradientDrawable fill = new GradientDrawable();
+        fill.setColor(fg);
+        fill.setCornerRadius(unit * .75f);
+        center.setBackground(fill);
+      }
+      playback.forward = label(controls, "▶Ⅰ", 1, 1.3f, () -> control(1));
+      for (TextView button : new TextView[] {playback.back, playback.forward, song}) {
+        button.setOnLongClickListener(
+            v -> {
+              playback.options();
+              return true;
+            });
+      }
     }
     if (n != 0) button(side, "Back to dashboard", () -> panel(0));
     update();
@@ -556,13 +574,15 @@ public class Home extends Activity implements LocationListener {
 
   boolean playing(MediaController c) {
     PlaybackState st = c.getPlaybackState();
-    return st != null && st.getState() == PlaybackState.STATE_PLAYING;
+    return Playback.active(st);
   }
 
   void media() {
     player = null;
     String info = "Connect media";
     boolean on = false;
+    MediaMetadata m = null;
+    PlaybackState st = null;
     try {
       for (MediaController c :
           getSystemService(MediaSessionManager.class)
@@ -575,8 +595,9 @@ public class Home extends Activity implements LocationListener {
       }
       info = "No active media";
       if (player != null) {
-        on = playing(player);
-        MediaMetadata m = player.getMetadata();
+        st = player.getPlaybackState();
+        on = Playback.active(st);
+        m = player.getMetadata();
         info = player.getPackageName();
         if (m != null) {
           MediaDescription d = m.getDescription();
@@ -586,16 +607,27 @@ public class Home extends Activity implements LocationListener {
       }
     } catch (RuntimeException ignored) {
     }
+    playback.render(player, st, m);
+    if (player == null && playback.phone) info = "Phone controls\nHold an arrow to change labels";
     if (info == null || info.trim().isEmpty()) info = "Media";
     String[] parts = info.split("\n", 2);
-    showText(source, player == null ? "MEDIA" : on ? "NOW PLAYING" : "PAUSED");
+    showText(
+        source,
+        playback.phone && st == null
+            ? "PHONE"
+            : player == null ? "MEDIA" : on ? "NOW PLAYING" : "PAUSED");
     headline(song, parts[0], parts.length > 1 ? parts[1] : "", 1.72f);
+    if (playback.phone) on = false;
     if (!android.text.TextUtils.equals(play.getContentDescription(), on ? "Pause" : "Play"))
       play.setContentDescription(on ? "Pause" : "Play");
     showText(play, on ? "Ⅱ" : "▶");
   }
 
   void control(int i) {
+    if (i == 0 && playback.phone) {
+      playback.phoneKey(KeyEvent.KEYCODE_MEDIA_PLAY);
+      return;
+    }
     if (player == null) {
       int key =
           i < 0
@@ -610,11 +642,8 @@ public class Home extends Activity implements LocationListener {
       return;
     }
     try {
-      MediaController.TransportControls t = player.getTransportControls();
-      if (i < 0) t.skipToPrevious();
-      else if (i > 0) t.skipToNext();
-      else if (playing(player)) t.pause();
-      else t.play();
+      if (i == 0) playback.toggle(player);
+      else playback.skip(player, i);
     } catch (Exception e) {
       toast("Player unavailable");
     }
@@ -967,6 +996,7 @@ public class Home extends Activity implements LocationListener {
   }
 
   protected void onPause() {
+    playback.cancel();
     live = false;
     tach.pause();
     h.removeCallbacks(options.launch);

@@ -57,3 +57,25 @@ sleep 1
 ccw=$(media_level)
 echo "Media volume: 6, minus $minus, plus $plus, clockwise $cw, counterclockwise $ccw"
 [ "$minus" -eq 5 ] && [ "$plus" -eq 6 ] && [ "$cw" -gt 6 ] && [ "$ccw" -lt "$cw" ] || exit 1
+
+# This player ignores transport.pause() and only responds to the pause key.
+adb shell am force-stop local.sample.drive
+adb shell am start -W -n local.sample.drive/.Sample --ez podcast true
+adb shell input keyevent 3
+sleep 2
+adb shell input tap 760 428
+sleep 2
+adb shell uiautomator dump /sdcard/dashboard-test.xml
+for label in PAUSED '−15s' '+30s'; do
+    adb shell cat /sdcard/dashboard-test.xml | grep -q "$label"
+done
+adb shell input tap 602 433
+sleep 1
+adb shell input tap 900 433
+sleep 1
+pid=$(adb shell pidof local.sample.drive | tr -d '\r')
+seeks=$(adb logcat -d --pid="$pid" -s DashboardFixture:I | grep 'seek=' | tail -2)
+echo "$seeks"
+echo "$seeks" | head -1 | grep -q 'seek=45000'
+echo "$seeks" | tail -1 | grep -q 'seek=75000'
+echo "Dedicated pause fallback and podcast skips passed."
