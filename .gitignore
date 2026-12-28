@@ -15,3 +15,5 @@ local.sh
 build/
 sdk/
 *.avd/
+
+__pycache__/

@@ -41,22 +41,24 @@ if not (os.getenv("ANDROID_SERIAL", "").startswith("emulator-")
 
 pkg = "local.drive.dashboard"
 sample = "local.sample.drive"
-shell(f"am force-stop {sample}; "
-      "input keyevent 3; sleep 2")
-ui = shell("uiautomator dump /sdcard/visible.xml >/dev/null && cat /sdcard/visible.xml")
-assert all(label in ui for label in ("Maps", "Play Music", "Open navigation", "Apps"))
-reference = regions()
-timings = []
-for i in range(10):
-    shell(f"am start -W -a android.settings.SETTINGS >/dev/null; sleep .45; am force-stop {pkg}; sleep .35")
-    before = time.monotonic()
-    result = shell(f"am start -W -n {pkg}/.Home")
-    assert "Status: ok" in result
-    while not matches(regions(), reference):
-        if time.monotonic() - before > 4:
-            raise RuntimeError("Dashboard never matched the populated dock and media reference")
-    duration = round(1000 * (time.monotonic() - before))
-    if i:
-        timings.append(duration)
-print("Observed populated screen (ms)", timings, "median", statistics.median(timings), flush=True)
-shell(f"am force-stop {sample}")
+
+if __name__ == "__main__":
+    shell(f"am force-stop {sample}; "
+          "input keyevent 3; sleep 2")
+    ui = shell("uiautomator dump /sdcard/visible.xml >/dev/null && cat /sdcard/visible.xml")
+    assert all(label in ui for label in ("Maps", "Play Music", "Open navigation", "Apps"))
+    reference = regions()
+    timings = []
+    for i in range(10):
+        shell(f"am start -W -a android.settings.SETTINGS >/dev/null; sleep .45; am force-stop {pkg}; sleep .35")
+        before = time.monotonic()
+        result = shell(f"am start -W -n {pkg}/.Home")
+        assert "Status: ok" in result
+        while not matches(regions(), reference):
+            if time.monotonic() - before > 4:
+                raise RuntimeError("Dashboard never matched the populated dock and media reference")
+        duration = round(1000 * (time.monotonic() - before))
+        if i:
+            timings.append(duration)
+    print("Observed populated screen (ms)", timings, "median", statistics.median(timings), flush=True)
+    shell(f"am force-stop {sample}")

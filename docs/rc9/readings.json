@@ -1,0 +1,270 @@
+{
+  "RC8": {
+    "apk_bytes": 75381,
+    "sha256": "887967296eea8298a92891809535f65f61685bec903673c349bf196dd7736abe",
+    "launch_ms": [
+      102,
+      118,
+      99,
+      106,
+      91,
+      134,
+      118,
+      104,
+      119
+    ],
+    "second_launch_ms": [
+      101,
+      112,
+      88,
+      134,
+      108,
+      112,
+      129,
+      76,
+      102
+    ],
+    "samples": [
+      {
+        "elapsed_s": 20.06,
+        "main_thread_ms": 8.55,
+        "process_cpu_ticks": 4,
+        "total_pss_kib": 21942,
+        "private_dirty_kib": 16296,
+        "private_clean_kib": 556,
+        "apk_mapping_pss_kib": 1188
+      },
+      {
+        "elapsed_s": 20.07,
+        "main_thread_ms": 7.6,
+        "process_cpu_ticks": 2,
+        "total_pss_kib": 22195,
+        "private_dirty_kib": 16348,
+        "private_clean_kib": 604,
+        "apk_mapping_pss_kib": 1188
+      },
+      {
+        "elapsed_s": 20.07,
+        "main_thread_ms": 4.89,
+        "process_cpu_ticks": 1,
+        "total_pss_kib": 22228,
+        "private_dirty_kib": 16312,
+        "private_clean_kib": 604,
+        "apk_mapping_pss_kib": 1202
+      }
+    ],
+    "visible_ms": [
+      346,
+      390,
+      381,
+      421,
+      518,
+      777,
+      401,
+      392,
+      356
+    ],
+    "pss_by_stage": {
+      "before": {
+        "total_pss_kib": 20689,
+        "apk_mapping_pss_kib": 1033
+      },
+      "open": {
+        "total_pss_kib": 48275,
+        "apk_mapping_pss_kib": 24287
+      },
+      "closed_1": {
+        "total_pss_kib": 26641,
+        "apk_mapping_pss_kib": 2804
+      },
+      "closed_5": {
+        "total_pss_kib": 29577,
+        "apk_mapping_pss_kib": 2804
+      },
+      "closed_10": {
+        "total_pss_kib": 30475,
+        "apk_mapping_pss_kib": 2819
+      },
+      "after_returns": {
+        "total_pss_kib": 25741,
+        "apk_mapping_pss_kib": 1020
+      }
+    },
+    "home_ms": {
+      "maps": [
+        1382,
+        1440,
+        1400,
+        1329,
+        1577
+      ],
+      "music": [
+        932,
+        796,
+        795,
+        790,
+        823
+      ]
+    },
+    "reverse_drawer": {
+      "before": {
+        "total_pss_kib": 19546,
+        "apk_mapping_pss_kib": 636
+      },
+      "open": {
+        "total_pss_kib": 47228,
+        "apk_mapping_pss_kib": 23899
+      },
+      "closed_1": {
+        "total_pss_kib": 26182,
+        "apk_mapping_pss_kib": 2985
+      },
+      "closed_5": {
+        "total_pss_kib": 29477,
+        "apk_mapping_pss_kib": 3381
+      },
+      "closed_10": {
+        "total_pss_kib": 32726,
+        "apk_mapping_pss_kib": 3065
+      },
+      "settled": {
+        "total_pss_kib": 32014,
+        "apk_mapping_pss_kib": 3065
+      }
+    }
+  },
+  "RC9": {
+    "apk_bytes": 75381,
+    "sha256": "bbc48d0e258b9b3e895c408e5587d93d003f8c025732a50f33d4e91076cb27e5",
+    "launch_ms": [
+      106,
+      106,
+      101,
+      94,
+      124,
+      100,
+      155,
+      126,
+      160
+    ],
+    "second_launch_ms": [
+      99,
+      113,
+      102,
+      147,
+      96,
+      121,
+      100,
+      105,
+      94
+    ],
+    "samples": [
+      {
+        "elapsed_s": 20.08,
+        "main_thread_ms": 13.76,
+        "process_cpu_ticks": 7,
+        "total_pss_kib": 21820,
+        "private_dirty_kib": 16448,
+        "private_clean_kib": 568,
+        "apk_mapping_pss_kib": 1041
+      },
+      {
+        "elapsed_s": 20.07,
+        "main_thread_ms": 9.16,
+        "process_cpu_ticks": 3,
+        "total_pss_kib": 21760,
+        "private_dirty_kib": 16196,
+        "private_clean_kib": 616,
+        "apk_mapping_pss_kib": 1041
+      },
+      {
+        "elapsed_s": 20.06,
+        "main_thread_ms": 4.62,
+        "process_cpu_ticks": 1,
+        "total_pss_kib": 21729,
+        "private_dirty_kib": 16156,
+        "private_clean_kib": 616,
+        "apk_mapping_pss_kib": 1041
+      }
+    ],
+    "visible_ms": [
+      369,
+      369,
+      351,
+      812,
+      398,
+      430,
+      365,
+      771,
+      349
+    ],
+    "pss_by_stage": {
+      "before": {
+        "total_pss_kib": 20936,
+        "apk_mapping_pss_kib": 1079
+      },
+      "open": {
+        "total_pss_kib": 55016,
+        "apk_mapping_pss_kib": 30783
+      },
+      "closed_1": {
+        "total_pss_kib": 27797,
+        "apk_mapping_pss_kib": 3729
+      },
+      "closed_5": {
+        "total_pss_kib": 32099,
+        "apk_mapping_pss_kib": 3729
+      },
+      "closed_10": {
+        "total_pss_kib": 35452,
+        "apk_mapping_pss_kib": 3729
+      },
+      "after_returns": {
+        "total_pss_kib": 26398,
+        "apk_mapping_pss_kib": 1045
+      }
+    },
+    "home_ms": {
+      "maps": [
+        1188,
+        1162,
+        1103,
+        1145,
+        1238
+      ],
+      "music": [
+        837,
+        856,
+        794,
+        804,
+        865
+      ]
+    },
+    "reverse_drawer": {
+      "before": {
+        "total_pss_kib": 19422,
+        "apk_mapping_pss_kib": 636
+      },
+      "open": {
+        "total_pss_kib": 45114,
+        "apk_mapping_pss_kib": 21604
+      },
+      "closed_1": {
+        "total_pss_kib": 26093,
+        "apk_mapping_pss_kib": 2966
+      },
+      "closed_5": {
+        "total_pss_kib": 30938,
+        "apk_mapping_pss_kib": 3391
+      },
+      "closed_10": {
+        "total_pss_kib": 34113,
+        "apk_mapping_pss_kib": 3079
+      },
+      "settled": {
+        "total_pss_kib": 32129,
+        "apk_mapping_pss_kib": 3079
+      }
+    }
+  }
+}

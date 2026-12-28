@@ -1,10 +1,16 @@
 # Drive Dashboard
 
-![Drive Dashboard emulator preview](docs/rc7/dark.png)
+![Drive Dashboard emulator preview](docs/rc9/dashboard.png)
 
 A landscape Android 9 home launcher built with Java, Android views and a canvas dial. Four shortcuts, navigation notification text, playback controls, trip counters and optional weather share one monochrome screen. There are no third-party app libraries, analytics or ads.
 
 See [installation and rollback](Install-and-test.txt) before replacing the factory Home app. This project targets Android 9 aftermarket head units. Android Auto projection and Android Automotive OS are outside its scope.
+
+## RC9
+
+The Apps grid accepts one open request at a time. It closes when Home pauses and refreshes its icons, labels and background together if the display mode changes. Home refreshes playback once when it resumes. Cached dock labels are checked after an 800 ms delay on launch, and a theme switch alone skips routine verification. New pins and taps still trigger immediate checks.
+
+Classic Bluetooth now closes the socket directly if setup fails or is cancelled. Initial trip migration avoids a second save when the day changes. See the [RC8 and RC9 comparison](docs/rc9/performance.md) for startup, warm returns and memory after opening Apps.
 
 ## RC8
 
@@ -38,6 +44,8 @@ Keep build/mapping.txt alongside the corresponding APK for crash reports. It is 
 ## Tests
 
 Run `bash test.sh` with JDK 17 for local trip, schedule and navigation rules. For the optional integration test use a disposable Android 9 Google APIs emulator, ARM64, 160 dpi, landscape 1024 × 600, 2048 MB RAM, 2 cores, with no existing preferences. Set ANDROID_SERIAL to its emulator ID. With the build environment above and platform-tools on PATH run `bash tests/emulator.sh`. This intentionally changes the emulator's Home and GPS settings, grants location and notification access, and installs a test-only sample app. Discard the test emulator afterward. The sample sends a navigation notification and a silent media session and is never packaged with the launcher.
+
+Run `bash tests/trips_emulator.sh` to check migration and the number of saves. With default pins and the fixture installed, `python3 tests/drawer_emulator.py` tests rapid taps, theme changes and leaving the grid. This test changes Android night mode temporarily and resets the launcher to manual dark mode. The [performance notes](docs/rc9/performance.md) describe the order of the benchmarks.
 
 ## Data handling
 
