@@ -21,17 +21,11 @@ public class Home extends Activity implements LocationListener {
   Options options;
   Signals signals;
   boolean hasGpsPermission, metric;
-  private final Map<ComponentName, String> labels = new HashMap<>();
-  private final Runnable refreshPackages =
-      () -> {
-        if (this.live && this.unit > 0) layout();
-      };
+  private final Dock dock = new Dock(this);
 
   void packagesChanged() {
-    labels.clear();
     options.invalidateApps();
-    h.removeCallbacks(refreshPackages);
-    h.postDelayed(refreshPackages, 300);
+    dock.refresh(300);
   }
 
   SharedPreferences p;
@@ -45,7 +39,13 @@ public class Home extends Activity implements LocationListener {
   boolean live, tracking;
   MediaController player;
   final Playback playback = new Playback(this);
-  Trips trips;
+  private Trips trips;
+
+  Trips trips() {
+    if (trips == null) trips = Trips.get(this);
+    return trips;
+  }
+
   boolean daily;
   TextView record;
   long fix;
@@ -55,16 +55,13 @@ public class Home extends Activity implements LocationListener {
   public void onCreate(Bundle saved) {
     super.onCreate(saved);
     p = getSharedPreferences("dashboard", 0);
-    signals = new Signals(this);
-    DockDefaults.initialize(this);
+    // Begin the asynchronous preferences load before the view hierarchy is created.
+    getSharedPreferences("trips", 0);
     tach = new Tachometer(this);
     forecast = new Weather(this);
-    trips = Trips.get(this);
     options = new Options(this);
-    options.applyBrightness(p.getInt("brightness", -1));
+    if (p.contains("brightness")) options.applyBrightness(p.getInt("brightness", -1));
     audio = getSystemService(AudioManager.class);
-    gps = getSystemService(LocationManager.class);
-    volMax = Math.max(1, audio.getStreamMaxVolume(MUSIC));
     setVolumeControlStream(MUSIC);
     base = new LinearLayout(this);
     setContentView(base);
@@ -79,8 +76,9 @@ public class Home extends Activity implements LocationListener {
 
   private final Runnable resize =
       () -> {
-        if (isDestroyed() || base.getWidth() == 0 || base.getHeight() == 0) return;
+        if (!live || isDestroyed() || base.getWidth() == 0 || base.getHeight() == 0) return;
         unit = Math.max(8, Math.min(base.getWidth() / 52, base.getHeight() / 29));
+        if (live && !this.started) startDashboard();
         layout();
       };
 
@@ -249,40 +247,7 @@ public class Home extends Activity implements LocationListener {
     panel(page);
     LinearLayout dock = row(base, 5.45f, false);
     dock.setPadding(unit, unit / 3, unit, unit / 2);
-    for (int i = 0; i < 4; i++) {
-      final int slot = i;
-      ComponentName c = pin(i);
-      String title = "Pin";
-      try {
-        if (c != null && labels.containsKey(c)) title = labels.get(c);
-        else if (!available(c)) c = null;
-        else {
-          title =
-              getPackageManager().getActivityInfo(c, 0).loadLabel(getPackageManager()).toString();
-          labels.put(c, title);
-        }
-      } catch (Exception e) {
-        c = null;
-      }
-      final ComponentName app = c;
-      TextView t =
-          label(
-              dock,
-              title,
-              1,
-              1,
-              () -> {
-                if (app == null) apps(slot);
-                else launch(app);
-              });
-      icon(t, title);
-      t.setMaxLines(1);
-      t.setOnLongClickListener(
-          v -> {
-            apps(slot);
-            return true;
-          });
-    }
+    this.dock.build(dock);
     icon(label(dock, "Apps", 1, 1.1f, () -> apps(-1)), "Apps");
   }
 
@@ -322,9 +287,8 @@ public class Home extends Activity implements LocationListener {
   void launch(ComponentName c) {
     if (available(c)) start(Intent.makeMainActivity(c));
     else {
-      labels.remove(c);
+      dock.refresh(0);
       toast("App unavailable. Hold a slot to replace it.");
-      layout();
     }
   }
 
@@ -449,7 +413,7 @@ public class Home extends Activity implements LocationListener {
                     .setPositiveButton(
                         "Reset",
                         (d, i) -> {
-                          trips.reset();
+                          trips().reset();
                           update();
                         })
                     .setNegativeButton("Cancel", null)
@@ -929,7 +893,7 @@ public class Home extends Activity implements LocationListener {
   }
 
   void listen() {
-    if (live && permitted() && !tracking)
+    if (live && started && hasGpsPermission && !tracking)
       try {
         gps.requestLocationUpdates("gps", 1000, 0, this);
         tracking = true;
@@ -986,7 +950,7 @@ public class Home extends Activity implements LocationListener {
     h.removeCallbacks(expireSpeed);
     if (speed >= 0) h.postDelayed(expireSpeed, Math.max(0, FixPolicy.SPEED_MS - age));
     if (dial != null && tach.speed() < 0 && convert(previous) != convert(speed)) dial.invalidate();
-    if (!Recorder.active) trips.record(l);
+    if (!Recorder.active) trips().record(l);
   }
 
   public void onStatusChanged(String s, int i, Bundle b) {}
@@ -999,7 +963,7 @@ public class Home extends Activity implements LocationListener {
     h.removeCallbacks(expireSpeed);
     expireSpeed.run();
     weatherChanged();
-    trips.gap();
+    if (trips != null) trips.gap();
   }
 
   void weatherChanged() {
@@ -1028,7 +992,7 @@ public class Home extends Activity implements LocationListener {
 
   void tripChanged() {
     if (page == 2) {
-      trips.rollover();
+      trips().rollover();
       Trip t = daily ? trips.today : trips.current;
       String u = metric ? " km/h" : " mph";
       showText(
@@ -1075,9 +1039,18 @@ public class Home extends Activity implements LocationListener {
         }
       };
 
-  protected void onResume() {
-    super.onResume();
-    live = true;
+  private boolean started;
+
+  // The window's first non-empty bounds and onResume can arrive in either order.
+  // Subscribe once per foreground interval, when there is a dashboard to update.
+  private void startDashboard() {
+    started = true;
+    if (signals == null) {
+      signals = new Signals(this);
+      gps = getSystemService(LocationManager.class);
+      volMax = Math.max(1, audio.getStreamMaxVolume(MUSIC));
+      DockDefaults.initialize(this);
+    }
     hasGpsPermission = permitted();
     signals.start();
     if (scanWhenResumed) {
@@ -1085,14 +1058,28 @@ public class Home extends Activity implements LocationListener {
       tach.scan();
     } else tach.refresh();
     listen();
-    if (dial != null) {
-      themeChanged();
-      update();
-      dial.invalidate();
-    }
-    scheduleTrip();
     h.postDelayed(reconcile, flag("lite") ? 30000 : 15000);
     options.startup();
+  }
+
+  protected void onResume() {
+    super.onResume();
+    live = true;
+    if (unit == 0) {
+      if (base.getWidth() > 0) {
+        base.removeCallbacks(resize);
+        base.post(resize);
+      }
+      return;
+    }
+    startDashboard();
+    themeChanged();
+    if (dial != null) {
+      update();
+      dial.invalidate();
+      dock.refresh(0);
+    }
+    scheduleTrip();
   }
 
   protected void onPause() {
@@ -1100,10 +1087,10 @@ public class Home extends Activity implements LocationListener {
     live = false;
     tach.pause();
     h.removeCallbacks(options.launch);
-    signals.stop();
-    labels.clear();
+    if (started) signals.stop();
+    started = false;
+    dock.stop();
     options.invalidateApps();
-    h.removeCallbacks(refreshPackages);
     h.removeCallbacks(tripTick);
     h.removeCallbacks(reconcile);
     h.removeCallbacks(expireSpeed);
@@ -1114,8 +1101,8 @@ public class Home extends Activity implements LocationListener {
       } catch (Exception ignored) {
       }
     tracking = false;
-    if (!Recorder.active) trips.gap();
-    else trips.save();
+    if (Recorder.active) trips().save();
+    else if (trips != null) trips.gap();
     speed = -1;
     player = null;
     super.onPause();

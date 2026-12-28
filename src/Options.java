@@ -363,7 +363,7 @@ final class Options {
   }
 
   void startup() {
-    if (!home.getIntent().hasCategory(Intent.CATEGORY_HOME)) return;
+    if (!p.contains("startup") || !home.getIntent().hasCategory(Intent.CATEGORY_HOME)) return;
     int current = boot();
     if (current < 0 || current == p.getInt("started", -1)) return;
     ComponentName c = ComponentName.unflattenFromString(p.getString("startup", ""));

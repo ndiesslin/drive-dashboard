@@ -1,4 +1,5 @@
 """Repeatable API 28 comparison. Run after tests/emulator.sh on the same disposable AVD."""
+import argparse
 import json
 import os
 import re
@@ -20,6 +21,10 @@ if not (os.getenv("ANDROID_SERIAL", "").startswith("emulator-")
         and "1024x600" in shell("wm size")):
     raise SystemExit("Use the disposable Android 9 test AVD")
 
+parser = argparse.ArgumentParser()
+parser.add_argument("--launch-only", action="store_true",
+                    help="Repeat the launch trials, skipping the 20-second CPU windows")
+args = parser.parse_args()
 pkg = "local.drive.dashboard"
 sample = "local.sample.drive"
 values = {}
@@ -39,6 +44,11 @@ for i in range(10):
         times.append(elapsed)
 values["launch_ms"] = times
 print(times, flush=True)
+if args.launch_only:
+    shell("sleep 4")
+    print(shell("dumpsys meminfo " + pkg + " | grep -E 'TOTAL:|apk mmap'"), flush=True)
+    shell("am force-stop " + sample)
+    raise SystemExit(0)
 shell("sleep 4; uiautomator dump /sdcard/bench.xml")
 ui = shell("cat /sdcard/bench.xml")
 assert all(label in ui for label in ("The Morning Drive", "Lake Ave", "NOW PLAYING")), ui[:300]
