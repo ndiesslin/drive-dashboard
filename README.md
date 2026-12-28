@@ -6,6 +6,12 @@ A landscape Android 9 home launcher built with Java, Android views and a canvas 
 
 See [installation and rollback](Install-and-test.txt) before replacing the factory Home app. This project targets Android 9 aftermarket head units. Android Auto projection and Android Automotive OS are outside its scope.
 
+## RC8
+
+The launcher remembers four dock titles locally, tagged with the pinned component, locale and app update time. A worker validates them with Android after the layout is built. Only a changed tile needs to be redrawn. Opening a pin still checks the app's availability. Cached labels are excluded from exported settings.
+
+RC8 skips the opening transition for the launcher window and leaves global animation settings unchanged. Foreground subscriptions start once the dashboard has usable window dimensions. Trip objects are initialized on first use. See the [Android 9 performance comparison](docs/rc8/performance.md) for startup, memory and display checks.
+
 ## RC7
 
 The dashboard now listens for changes to media sessions, navigation, volume, brightness and Android night mode while visible. A fallback check runs every 15 seconds, or every 30 seconds in low memory mode. GPS fixes immediately update the speed display. The trip panel has its own update timer. See the [API 28 comparison](docs/rc7/performance.md).

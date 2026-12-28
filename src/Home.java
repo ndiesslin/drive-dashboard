@@ -54,6 +54,8 @@ public class Home extends Activity implements LocationListener {
 
   public void onCreate(Bundle saved) {
     super.onCreate(saved);
+    // Skip the entry animation for this launcher window only.
+    if (saved == null) overridePendingTransition(0, 0);
     p = getSharedPreferences("dashboard", 0);
     // Begin the asynchronous preferences load before the view hierarchy is created.
     getSharedPreferences("trips", 0);
