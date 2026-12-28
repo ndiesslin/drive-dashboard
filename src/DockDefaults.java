@@ -17,7 +17,21 @@ final class DockDefaults {
     if (home.p.getBoolean(SEEDED, false)) return;
     for (int i = 0; i < 4; i++) {
       if (!home.p.contains("pin" + i)) {
-        new DockDefaults(home).apply(false);
+        new Thread(
+                () -> {
+                  try {
+                    DockDefaults suggestions = new DockDefaults(home);
+                    home.h.post(
+                        () -> {
+                          if (home.isDestroyed() || home.p.getBoolean(SEEDED, false)) return;
+                          suggestions.apply(false);
+                          if (home.unit > 0) home.layout();
+                        });
+                  } catch (RuntimeException ignored) {
+                  }
+                },
+                "Suggested apps")
+            .start();
         return;
       }
     }

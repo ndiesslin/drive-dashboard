@@ -1,18 +1,28 @@
 package local.drive.dashboard;
 
 import java.util.Locale;
+import java.util.regex.*;
 
 final class Maneuver {
-  // Unknown instructions must not look like a confident directional arrow.
+  private static final Pattern DIRECTION =
+      Pattern.compile(
+          "^(?:(?:in )?[0-9.,]+ *(?:mi|ft|km|m|miles?|feet|meters?)\\b[ ,:·-]*)?(turn left|turn"
+              + " right|exit right)\\b");
+
   static String icon(String title, String detail) {
     for (String part : new String[] {title, detail}) {
-      String instruction =
-          part.toLowerCase(Locale.ROOT)
-              .trim()
-              .replaceFirst("^(?:in )?[0-9.,]+ *(?:mi|ft|km|m|miles?|feet|meters?)\\b[ ,:·-]*", "");
-      if (instruction.matches("^turn left\\b.*")) return "left";
-      if (instruction.matches("^turn right\\b.*")) return "right";
-      if (instruction.matches("^exit right\\b.*")) return "exitright";
+      if (part == null) continue;
+      Matcher m = DIRECTION.matcher(part.trim().toLowerCase(Locale.ROOT));
+      if (m.find()) {
+        switch (m.group(1)) {
+          case "turn left":
+            return "left";
+          case "turn right":
+            return "right";
+          case "exit right":
+            return "exitright";
+        }
+      }
     }
     return "maps";
   }

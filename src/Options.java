@@ -381,15 +381,78 @@ final class Options {
     if (home.available(c)) home.launch(c);
   }
 
+  static final class Entry {
+    final String label;
+    final int icon;
+    final ComponentName component;
+
+    Entry(ResolveInfo app, PackageManager pm) {
+      component = new ComponentName(app.activityInfo.packageName, app.activityInfo.name);
+      label = app.loadLabel(pm).toString();
+      icon = Icons.app(label);
+    }
+  }
+
+  private List<Entry> drawerCache;
+  private int revision;
+
+  void invalidateApps() {
+    drawerCache = null;
+    revision++;
+  }
+
   void drawer(int slot) {
+    if (drawerCache != null) {
+      displayDrawer(slot, drawerCache);
+      return;
+    }
+    int start = revision;
     PackageManager pm = home.getPackageManager();
-    List<ResolveInfo> list =
-        new ArrayList<>(
-            pm.queryIntentActivities(
-                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0));
-    list.removeIf(
-        r -> !r.activityInfo.exported || r.activityInfo.packageName.equals(home.getPackageName()));
-    list.sort(new ResolveInfo.DisplayNameComparator(pm));
+    AlertDialog loading = new AlertDialog.Builder(home).setMessage("Loading apps…").create();
+    Runnable wait =
+        () -> {
+          if (home.live && !home.isDestroyed()) loading.show();
+        };
+    home.h.postDelayed(wait, 180);
+    boolean[] cancelled = {false};
+    loading.setOnCancelListener(d -> cancelled[0] = true);
+    new Thread(
+            () -> {
+              List<Entry> entries = new ArrayList<>();
+              try {
+                for (ResolveInfo r :
+                    pm.queryIntentActivities(
+                        new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
+                  if (r.activityInfo.exported
+                      && !r.activityInfo.packageName.equals(home.getPackageName()))
+                    try {
+                      entries.add(new Entry(r, pm));
+                    } catch (RuntimeException ignored) {
+                    }
+                }
+                java.text.Collator order = java.text.Collator.getInstance();
+                entries.sort((a, b) -> order.compare(a.label, b.label));
+              } catch (RuntimeException ignored) {
+              }
+              home.h.post(
+                  () -> {
+                    home.h.removeCallbacks(wait);
+                    if (loading.isShowing()) loading.dismiss();
+                    if (cancelled[0] || !home.live || home.isDestroyed() || start != revision)
+                      return;
+                    if (entries.isEmpty()) {
+                      home.toast("No apps available");
+                      return;
+                    }
+                    drawerCache = entries;
+                    displayDrawer(slot, entries);
+                  });
+            },
+            "Read app labels")
+        .start();
+  }
+
+  private void displayDrawer(int slot, List<Entry> list) {
     AlertDialog dialog =
         new AlertDialog.Builder(home)
             .setTitle(
@@ -418,15 +481,17 @@ final class Options {
           public android.view.View getView(
               int i, android.view.View recycled, android.view.ViewGroup group) {
             TextView t = recycled == null ? new TextView(home) : (TextView) recycled;
-            String title = list.get(i).loadLabel(pm).toString();
-            t.setGravity(17);
-            t.setText(title);
-            t.setTextColor(home.fg);
-            t.setMaxLines(2);
-            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            home.icon(t, title);
-            home.plain(t);
-            t.setLayoutParams(new AbsListView.LayoutParams(-1, home.unit * 5));
+            if (recycled == null) {
+              t.setGravity(17);
+              t.setTextColor(home.fg);
+              t.setMaxLines(2);
+              t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+              home.plain(t);
+              t.setLayoutParams(new AbsListView.LayoutParams(-1, home.unit * 5));
+            }
+            Entry app = list.get(i);
+            t.setText(app.label);
+            home.icon(t, app.icon);
             return t;
           }
         });
@@ -434,8 +499,7 @@ final class Options {
         (parent, v, i, id) -> {
           ComponentName c = null;
           if (i < list.size()) {
-            ActivityInfo a = list.get(i).activityInfo;
-            c = new ComponentName(a.packageName, a.name);
+            c = list.get(i).component;
           }
           dialog.dismiss();
           if (slot == -1) {

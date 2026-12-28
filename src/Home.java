@@ -13,15 +13,27 @@ import android.os.*;
 import android.provider.Settings;
 import android.view.*;
 import android.widget.*;
-import java.io.*;
-import java.net.*;
 import java.util.*;
-import org.json.*;
 
 public class Home extends Activity implements LocationListener {
   Tachometer tach;
   Weather forecast;
   Options options;
+  Signals signals;
+  boolean hasGpsPermission, metric;
+  private final Map<ComponentName, String> labels = new HashMap<>();
+  private final Runnable refreshPackages =
+      () -> {
+        if (this.live && this.unit > 0) layout();
+      };
+
+  void packagesChanged() {
+    labels.clear();
+    options.invalidateApps();
+    h.removeCallbacks(refreshPackages);
+    h.postDelayed(refreshPackages, 300);
+  }
+
   SharedPreferences p;
   AudioManager audio;
   LocationManager gps;
@@ -43,6 +55,7 @@ public class Home extends Activity implements LocationListener {
   public void onCreate(Bundle saved) {
     super.onCreate(saved);
     p = getSharedPreferences("dashboard", 0);
+    signals = new Signals(this);
     DockDefaults.initialize(this);
     tach = new Tachometer(this);
     forecast = new Weather(this);
@@ -82,6 +95,13 @@ public class Home extends Activity implements LocationListener {
 
   void flip(String k) {
     p.edit().putBoolean(k, !flag(k)).apply();
+    if (k.equals("lite")) return;
+    if (k.equals("km")) {
+      metric = flag(k);
+      dial.invalidate();
+      panel(page);
+      return;
+    }
     layout();
   }
 
@@ -139,8 +159,7 @@ public class Home extends Activity implements LocationListener {
   TextView[] values = new TextView[6];
 
   Drawable symbol(String id, int size) {
-    Drawable d =
-        getDrawable(getResources().getIdentifier(id, "drawable", getPackageName())).mutate();
+    Drawable d = getDrawable(Icons.symbol(id)).mutate();
     d.setTint(fg);
     d.setBounds(0, 0, size, size);
     return d;
@@ -189,6 +208,7 @@ public class Home extends Activity implements LocationListener {
 
   void layout() {
     if (unit == 0) return;
+    metric = flag("km");
     fg = options.day() ? Color.BLACK : Color.WHITE;
     bg = ~fg | 0xff000000;
     base.removeAllViews();
@@ -234,10 +254,13 @@ public class Home extends Activity implements LocationListener {
       ComponentName c = pin(i);
       String title = "Pin";
       try {
-        if (!available(c)) c = null;
-        else
+        if (c != null && labels.containsKey(c)) title = labels.get(c);
+        else if (!available(c)) c = null;
+        else {
           title =
               getPackageManager().getActivityInfo(c, 0).loadLabel(getPackageManager()).toString();
+          labels.put(c, title);
+        }
       } catch (Exception e) {
         c = null;
       }
@@ -261,7 +284,6 @@ public class Home extends Activity implements LocationListener {
           });
     }
     icon(label(dock, "Apps", 1, 1.1f, () -> apps(-1)), "Apps");
-    update();
   }
 
   ComponentName pin(int i) {
@@ -269,27 +291,13 @@ public class Home extends Activity implements LocationListener {
   }
 
   void icon(TextView t, String name) {
-    String text = name.toLowerCase(Locale.ROOT);
-    String id =
-        text.equals("pin")
-            ? "pin"
-            : text.equals("apps")
-                ? "apps"
-                : text.matches(".*(nav|map|waze|igo).*")
-                    ? "maps"
-                    : text.contains("radio") || text.equals("fm") || text.startsWith("dab")
-                        ? "radio"
-                        : text.matches(".*(music|spotify|audio|podcast).*")
-                            ? "music"
-                            : text.matches(".*(phone|bluetooth|dial).*")
-                                ? "phone"
-                                : text.matches(".*(video|youtube|vlc).*")
-                                    ? "video"
-                                    : text.contains("settings")
-                                        ? "settings"
-                                        : text.contains("files") ? "files" : "generic";
-    Drawable d =
-        getDrawable(getResources().getIdentifier(id, "drawable", getPackageName())).mutate();
+    icon(t, Icons.app(name));
+  }
+
+  void icon(TextView t, int id) {
+    if (Integer.valueOf(id).equals(t.getTag())) return;
+    t.setTag(id);
+    Drawable d = getDrawable(id).mutate();
     int size = (int) (unit * 1.95f);
     d.setBounds(0, 0, size, size);
     d.setTint(fg);
@@ -314,6 +322,7 @@ public class Home extends Activity implements LocationListener {
   void launch(ComponentName c) {
     if (available(c)) start(Intent.makeMainActivity(c));
     else {
+      labels.remove(c);
       toast("App unavailable. Hold a slot to replace it.");
       layout();
     }
@@ -372,6 +381,7 @@ public class Home extends Activity implements LocationListener {
       if (live) tach.scan();
       else scanWhenResumed = true;
     }
+    hasGpsPermission = permitted();
     listen();
     layout();
   }
@@ -394,7 +404,7 @@ public class Home extends Activity implements LocationListener {
       button(r, "GPS", this::locate);
       button(r, "Media & route", this::access);
       r = row(side, 1, false);
-      button(r, flag("km") ? "Use mph" : "Use km/h", () -> flip("km"));
+      button(r, metric ? "Use mph" : "Use km/h", () -> flip("km"));
       button(r, "Home app", () -> start(new Intent(Settings.ACTION_HOME_SETTINGS)));
       r = row(side, 1, false);
       button(r, "Brightness", options::brightness);
@@ -514,7 +524,11 @@ public class Home extends Activity implements LocationListener {
         GradientDrawable fill = new GradientDrawable();
         fill.setColor(fg);
         fill.setCornerRadius(unit * .75f);
-        center.setBackground(fill);
+        center.setBackground(
+            new RippleDrawable(
+                android.content.res.ColorStateList.valueOf((bg & 0xffffff) | 0x55000000),
+                fill,
+                null));
       }
       playback.forward = label(controls, "▶Ⅰ", 1, 1.3f, () -> control(1));
       for (TextView button : new TextView[] {playback.back, playback.forward, song}) {
@@ -527,6 +541,7 @@ public class Home extends Activity implements LocationListener {
     }
     if (n != 0) button(side, "Back to dashboard", () -> panel(0));
     update();
+    scheduleTrip();
   }
 
   void headline(TextView view, String title, String detail, float size) {
@@ -578,22 +593,37 @@ public class Home extends Activity implements LocationListener {
   }
 
   void media() {
+    if (!live || route == null) return;
+    try {
+      renderPlayer();
+    } catch (RuntimeException badPlayer) {
+      player = null;
+      playback.render(null, null, null);
+      showText(source, "MEDIA");
+      showText(song, "Player unavailable");
+      showText(play, "▶");
+      play.setContentDescription("Play");
+    }
+  }
+
+  private void renderPlayer() {
     player = null;
     String info = "Connect media";
     boolean on = false;
     MediaMetadata m = null;
     PlaybackState st = null;
     try {
-      for (MediaController c :
-          getSystemService(MediaSessionManager.class)
-              .getActiveSessions(new ComponentName(this, Listener.class))) {
-        if (player == null) player = c;
-        if (playing(c)) {
-          player = c;
-          break;
+      List<MediaController> sessions = signals.players();
+      if (sessions != null)
+        for (MediaController c : sessions) {
+          if (c == null) continue;
+          if (player == null) player = c;
+          if (playing(c)) {
+            player = c;
+            break;
+          }
         }
-      }
-      info = "No active media";
+      if (sessions != null) info = "No active media";
       if (player != null) {
         st = player.getPlaybackState();
         on = Playback.active(st);
@@ -724,17 +754,19 @@ public class Home extends Activity implements LocationListener {
     if (!value.contentEquals(t.getText())) t.setText(value);
   }
 
-  final Runnable refreshVolume = this::volume;
+  final Runnable refreshVolume =
+      () -> {
+        if (live && dial != null) volume();
+      };
   int shownVolume = -1;
-  float shownSpeed = Float.NaN;
 
   void volume() {
     int v = audio.getStreamVolume(MUSIC);
     showText(
         level, audio.isVolumeFixed() ? "Fixed" : audio.isStreamMute(MUSIC) ? "Muted" : "VOL  " + v);
-    if (shownVolume != v || shownSpeed != speed) {
+    if (shownVolume != v) {
       shownVolume = v;
-      shownSpeed = speed;
+
       dial.invalidate();
     }
   }
@@ -742,10 +774,27 @@ public class Home extends Activity implements LocationListener {
   class Dial extends View {
     Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
     float angle, value;
+    final float[] ticks = new float[55 * 4];
+    final int slop;
+
+    protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+      float r = Math.min(w * .44f, h * .5f);
+      for (int i = 0; i < 55; i++) {
+        double a = Math.toRadians(135 + i * 5);
+        float x = (float) Math.cos(a) * r, y = (float) Math.sin(a) * r;
+        int at = i * 4;
+        ticks[at] = x * .985f;
+        ticks[at + 1] = y * .985f;
+        ticks[at + 2] = x * 1.015f;
+        ticks[at + 3] = y * 1.015f;
+      }
+    }
+
     boolean steps;
 
     Dial() {
       super(Home.this);
+      slop = ViewConfiguration.get(Home.this).getScaledTouchSlop();
       setContentDescription(
           tach.visible ? "RPM. Swipe right for speed." : "Speed. Swipe left for RPM.");
       setOnClickListener(
@@ -762,13 +811,7 @@ public class Home extends Activity implements LocationListener {
       ink.setStyle(Paint.Style.STROKE);
       ink.setStrokeCap(Paint.Cap.ROUND);
       ink.setStrokeWidth(r * .022f);
-      c.save();
-      c.rotate(135);
-      for (int i = 0; i <= 54; i++) {
-        c.drawLine(r * .985f, 0, r * 1.015f, 0, ink);
-        c.rotate(5);
-      }
-      c.restore();
+      c.drawLines(ticks, ink);
       ink.setStrokeWidth(r * .12f);
       c.drawArc(-r, -r, r, r, 135, 270f * shownVolume / volMax, false, ink);
       ink.setStyle(Paint.Style.FILL);
@@ -790,10 +833,10 @@ public class Home extends Activity implements LocationListener {
         c.drawText(tach.rpm < 0 ? tach.status : "ENGINE SPEED", 0, r * .49f, ink);
         if (speed >= 0)
           c.drawText(
-              convert(speed) + (flag("km") ? " km/h" : " mph") + " · " + source, 0, r * .72f, ink);
+              convert(speed) + (metric ? " km/h" : " mph") + " · " + source, 0, r * .72f, ink);
         return;
       }
-      c.drawText(flag("km") ? "KM/H" : "MPH", 0, -r * .43f, ink);
+      c.drawText(metric ? "KM/H" : "MPH", 0, -r * .43f, ink);
       ink.setLetterSpacing(-.04f);
       ink.setTextSize(r * (speed >= 0 && convert(speed) >= 100 ? .78f : .87f));
       ink.setFakeBoldText(true);
@@ -806,7 +849,7 @@ public class Home extends Activity implements LocationListener {
       } else {
         ink.setLetterSpacing(0);
         ink.setTextSize(r * .13f);
-        c.drawText(permitted() ? "Waiting for GPS" : "Enable GPS", 0, r * .61f, ink);
+        c.drawText(hasGpsPermission ? "Waiting for GPS" : "Enable GPS", 0, r * .61f, ink);
       }
     }
 
@@ -839,7 +882,7 @@ public class Home extends Activity implements LocationListener {
       if (!ring) {
         if (e.getActionMasked() == MotionEvent.ACTION_UP) {
           float dx = x - beginX, dy = y - beginY;
-          int slop = ViewConfiguration.get(Home.this).getScaledTouchSlop();
+
           if (Math.abs(dx) > Math.max(2 * slop, getHeight() * .16f)
               && Math.abs(dx) > 1.4f * Math.abs(dy)) {
             if (dx < 0 && !tach.visible) tach.show(true);
@@ -871,7 +914,7 @@ public class Home extends Activity implements LocationListener {
           return true;
         }
         value = Math.max(0, Math.min(volMax, value + delta * volMax / 4.712f));
-        if (Math.round(value) != audio.getStreamVolume(MUSIC)) set(Math.round(value));
+        if (Math.round(value) != shownVolume) set(Math.round(value));
       }
       return true;
     }
@@ -882,7 +925,7 @@ public class Home extends Activity implements LocationListener {
   }
 
   int convert(float ms) {
-    return Math.round(ms * (flag("km") ? 3.6f : 2.236936f));
+    return Math.round(ms * (metric ? 3.6f : 2.236936f));
   }
 
   void listen() {
@@ -924,48 +967,74 @@ public class Home extends Activity implements LocationListener {
         .show();
   }
 
+  final Runnable expireSpeed =
+      () -> {
+        speed = -1;
+        if (dial != null) dial.invalidate();
+      };
+
   public void onLocationChanged(Location l) {
-    if (!live || !Trips.fresh(l)) return;
+    if (!live || !l.hasAccuracy()) return;
+    long stamp = l.getElapsedRealtimeNanos() / 1000000;
+    long age = now() - stamp;
+    if (FixPolicy.accept(age, l.getAccuracy(), true)) forecast.onFix(l);
+    if (!FixPolicy.accept(age, l.getAccuracy(), false) || stamp < fix) return;
+    float previous = speed;
     accuracy = l.getAccuracy();
-    speed = l.hasSpeed() && Float.isFinite(l.getSpeed()) ? l.getSpeed() : -1;
-    fix = l.getElapsedRealtimeNanos() / 1000000;
+    speed = l.hasSpeed() && Float.isFinite(l.getSpeed()) && l.getSpeed() >= 0 ? l.getSpeed() : -1;
+    fix = stamp;
+    h.removeCallbacks(expireSpeed);
+    if (speed >= 0) h.postDelayed(expireSpeed, Math.max(0, FixPolicy.SPEED_MS - age));
+    if (dial != null && tach.speed() < 0 && convert(previous) != convert(speed)) dial.invalidate();
     if (!Recorder.active) trips.record(l);
-    forecast.onFix(l);
   }
 
   public void onStatusChanged(String s, int i, Bundle b) {}
 
-  public void onProviderEnabled(String s) {}
+  public void onProviderEnabled(String s) {
+    weatherChanged();
+  }
 
   public void onProviderDisabled(String s) {
-    speed = -1;
+    h.removeCallbacks(expireSpeed);
+    expireSpeed.run();
+    weatherChanged();
     trips.gap();
+  }
+
+  void weatherChanged() {
+    if (live && weather != null) showText(weather, forecast.label());
+  }
+
+  public void onConfigurationChanged(android.content.res.Configuration next) {
+    super.onConfigurationChanged(next);
+    themeChanged();
+  }
+
+  void themeChanged() {
+    if (live && unit > 0 && (fg == Color.BLACK) != options.day()) layout();
   }
 
   void update() {
     if (dial == null || unit == 0) return;
-    if ((fg == Color.BLACK) != options.day()) {
-      layout();
-      return;
-    }
-    if (now() - fix > 5000 || !permitted()) speed = -1;
     volume();
-    showText(weather, forecast.label());
+    weatherChanged();
     if (route != null) {
       navigation();
       media();
     }
+    tripChanged();
+  }
+
+  void tripChanged() {
     if (page == 2) {
       trips.rollover();
       Trip t = daily ? trips.today : trips.current;
-      String u = flag("km") ? " km/h" : " mph";
+      String u = metric ? " km/h" : " mph";
       showText(
           values[0],
           String.format(
-              Locale.US,
-              "%.1f %s",
-              t.meters / (flag("km") ? 1000 : 1609.344),
-              flag("km") ? "km" : "mi"));
+              Locale.US, "%.1f %s", t.meters / (metric ? 1000 : 1609.344), metric ? "km" : "mi"));
       showText(values[1], duration(t.seconds));
       showText(values[2], convert((float) (t.meters / Math.max(1, t.seconds))) + u);
       showText(values[3], convert(t.peak) + u);
@@ -982,25 +1051,47 @@ public class Home extends Activity implements LocationListener {
         : String.format(Locale.US, "%dm %02ds", n / 60, n % 60);
   }
 
-  Runnable tick =
+  private final Runnable tripTick =
+      () -> {
+        tripChanged();
+        scheduleTrip();
+      };
+
+  private void scheduleTrip() {
+    h.removeCallbacks(tripTick);
+    if (live && page == 2) h.postDelayed(tripTick, flag("lite") ? 2000 : 1000);
+  }
+
+  // Occasional reconciliation for head units that drop broadcasts or session callbacks.
+  private final Runnable reconcile =
       new Runnable() {
         public void run() {
-          if (live) {
-            update();
-            h.postDelayed(this, flag("lite") ? 2000 : 1000);
-          }
+          if (!live) return;
+          refreshVolume.run();
+          signals.sync();
+          themeChanged();
+          weatherChanged();
+          h.postDelayed(this, flag("lite") ? 30000 : 15000);
         }
       };
 
   protected void onResume() {
     super.onResume();
     live = true;
+    hasGpsPermission = permitted();
+    signals.start();
     if (scanWhenResumed) {
       scanWhenResumed = false;
       tach.scan();
     } else tach.refresh();
     listen();
-    tick.run();
+    if (dial != null) {
+      themeChanged();
+      update();
+      dial.invalidate();
+    }
+    scheduleTrip();
+    h.postDelayed(reconcile, flag("lite") ? 30000 : 15000);
     options.startup();
   }
 
@@ -1009,7 +1100,13 @@ public class Home extends Activity implements LocationListener {
     live = false;
     tach.pause();
     h.removeCallbacks(options.launch);
-    h.removeCallbacks(tick);
+    signals.stop();
+    labels.clear();
+    options.invalidateApps();
+    h.removeCallbacks(refreshPackages);
+    h.removeCallbacks(tripTick);
+    h.removeCallbacks(reconcile);
+    h.removeCallbacks(expireSpeed);
     h.removeCallbacks(refreshVolume);
     if (tracking)
       try {
@@ -1018,6 +1115,7 @@ public class Home extends Activity implements LocationListener {
       }
     tracking = false;
     if (!Recorder.active) trips.gap();
+    else trips.save();
     speed = -1;
     player = null;
     super.onPause();

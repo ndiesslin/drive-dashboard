@@ -16,6 +16,7 @@ final class RpmProtocol {
   private static final Pattern VEHICLE_SPEED =
       Pattern.compile(
           "^(?:(?:[0-9A-F]{3}|[0-9A-F]{8})(?:03)?|03)?410D([0-9A-F]{2})(?:[0-9A-F]{2}){0,4}$");
+  private static final Pattern LINES = Pattern.compile("[\\r\\n]+");
   private final StringBuilder buffer = new StringBuilder();
 
   String accept(String chunk) {
@@ -37,7 +38,7 @@ final class RpmProtocol {
   }
 
   private static int decode(String response, Pattern pattern, float divisor) {
-    for (String raw : response.toUpperCase(Locale.US).split("[\\r\\n]+")) {
+    for (String raw : LINES.split(response.toUpperCase(Locale.US))) {
       String line = raw.replace(" ", "").replace("\t", "").replace("SEARCHING...", "");
       Matcher m = pattern.matcher(line);
       if (m.matches()) return Math.round(Integer.parseInt(m.group(1), 16) / divisor);

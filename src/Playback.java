@@ -142,7 +142,7 @@ final class Playback {
     if (st != null && mode != 4) {
       if (mode == 0 || !seekable(st)) {
         for (PlaybackState.CustomAction a : st.getCustomActions()) {
-          int seconds = Skip.advertised(a.getName().toString());
+          int seconds = a == null ? 0 : Skip.advertised(a.getName());
           if (seconds < 0) earlier = new Action(seconds, a.getAction());
           if (seconds > 0) later = new Action(seconds, a.getAction());
         }
@@ -192,8 +192,9 @@ final class Playback {
     PlaybackState s = c.getPlaybackState();
     if (s != null && a.custom != null) {
       for (PlaybackState.CustomAction ca : s.getCustomActions()) {
-        if (a.custom.equals(ca.getAction())
-            && Skip.advertised(ca.getName().toString()) == a.seconds) {
+        if (ca != null
+            && a.custom.equals(ca.getAction())
+            && Skip.advertised(ca.getName()) == a.seconds) {
           t.sendCustomAction(ca, ca.getExtras());
           return;
         }

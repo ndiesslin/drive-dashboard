@@ -6,6 +6,7 @@ import android.service.notification.*;
 public class Listener extends NotificationListenerService {
   static String route = "", summary = "";
   static PendingIntent open;
+  static Runnable changed;
 
   public void onListenerConnected() {
     refresh();
@@ -13,6 +14,7 @@ public class Listener extends NotificationListenerService {
 
   public void onListenerDisconnected() {
     clear();
+    if (changed != null) changed.run();
   }
 
   public void onNotificationPosted(StatusBarNotification n) {
@@ -29,6 +31,7 @@ public class Listener extends NotificationListenerService {
   }
 
   static String field(Notification n, String key) {
+    if (n == null || n.extras == null) return "";
     CharSequence s = n.extras.getCharSequence(key);
     if (s == null) return "";
     return s.subSequence(0, Math.min(256, s.length())).toString().replace('\n', ' ').trim();
@@ -42,8 +45,9 @@ public class Listener extends NotificationListenerService {
       long latest = 0;
       for (StatusBarNotification s : all) {
         Notification n = s.getNotification();
-        if (!Notification.CATEGORY_NAVIGATION.equals(n.category) || s.getPostTime() < latest)
-          continue;
+        if (n == null
+            || !Notification.CATEGORY_NAVIGATION.equals(n.category)
+            || s.getPostTime() < latest) continue;
         String t = field(n, Notification.EXTRA_TITLE), d = field(n, Notification.EXTRA_TEXT);
         if (d.isEmpty()) d = field(n, Notification.EXTRA_BIG_TEXT);
         if (t.isEmpty()) {
@@ -62,6 +66,8 @@ public class Listener extends NotificationListenerService {
       }
     } catch (RuntimeException ignored) {
       clear();
+    } finally {
+      if (changed != null) changed.run();
     }
   }
 }

@@ -327,6 +327,7 @@ final class Tachometer {
                 labels,
                 (d, index) -> {
                   BluetoothDevice picked = found.get(index);
+                  if (stopScan != null) stopScan.run();
                   select("BLE", picked.getAddress());
                 })
             .setNegativeButton("Cancel", null)

@@ -11,7 +11,8 @@ import java.util.concurrent.*;
 final class SerialElm {
   private final Tachometer tach;
   private final Home home;
-  private final ExecutorService worker = Executors.newSingleThreadExecutor();
+  // Closing a blocking socket must never queue behind its read. Reuse idle threads on retry.
+  private static final ExecutorService worker = Executors.newCachedThreadPool();
   private volatile Closeable connection;
   private volatile boolean stopped;
   private ElmStream stream;
@@ -37,8 +38,7 @@ final class SerialElm {
     stopped = true;
     home.h.removeCallbacks(timeout);
     home.h.removeCallbacks(next);
-    worker.shutdownNow();
-    if (connection != null) new Thread(this::closeSocket, "Close OBD").start();
+    if (connection != null) worker.execute(this::closeSocket);
   }
 
   private void fail(String reason) {
@@ -55,23 +55,40 @@ final class SerialElm {
         socket.close();
         throw new InterruptedIOException();
       }
+      BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+      if (adapter != null) adapter.cancelDiscovery();
+      if (stopped) throw new InterruptedIOException();
       socket.connect();
       return new ElmStream(socket.getInputStream(), socket.getOutputStream());
     }
     ConnectivityManager cm = home.getSystemService(ConnectivityManager.class);
+    IOException last = null;
     for (Network network : cm.getAllNetworks()) {
       NetworkCapabilities caps = cm.getNetworkCapabilities(network);
       if (caps == null || !caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) continue;
-      Socket socket = network.getSocketFactory().createSocket();
-      connection = socket;
-      if (stopped) {
-        socket.close();
-        throw new InterruptedIOException();
+      Socket socket = null;
+      try {
+        if (stopped) throw new InterruptedIOException();
+        socket = network.getSocketFactory().createSocket();
+        connection = socket;
+        if (stopped) {
+          socket.close();
+          throw new InterruptedIOException();
+        }
+        socket.connect(ElmStream.endpoint(address), 8000);
+        socket.setTcpNoDelay(true);
+        return new ElmStream(socket.getInputStream(), socket.getOutputStream());
+      } catch (IOException e) {
+        if (socket != null)
+          try {
+            socket.close();
+          } catch (IOException ignored) {
+          }
+        if (stopped) throw e;
+        last = e;
       }
-      socket.connect(ElmStream.endpoint(address), 8000);
-      socket.setTcpNoDelay(true);
-      return new ElmStream(socket.getInputStream(), socket.getOutputStream());
     }
+    if (last != null) throw last;
     throw new UnknownHostException();
   }
 
@@ -104,6 +121,7 @@ final class SerialElm {
     worker.execute(
         () -> {
           try {
+            if (stopped) return;
             String reply = stream.exchange(cmd);
             home.h.post(
                 () -> {

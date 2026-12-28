@@ -162,7 +162,7 @@ final class Weather {
             e.apply();
             attempt = 0;
             failed = false;
-            home.update();
+            home.weatherChanged();
           });
     } else
       dialog.setPositiveButton(
@@ -171,9 +171,16 @@ final class Weather {
             p.edit().putBoolean("weather", true).apply();
             attempt = 0;
             if (!home.permitted()) home.locate();
-            home.update();
+            home.weatherChanged();
           });
     dialog.show();
+  }
+
+  private long offlineUntil;
+
+  void networkChanged() {
+    offlineUntil = 0;
+    home.weatherChanged();
   }
 
   void onFix(Location l) {
@@ -182,13 +189,16 @@ final class Weather {
         && age() >= 0
         && age() < (home.flag("lite") ? 3600000 : 1800000)
         && !home.flag("forceWeather")) return;
+    if (home.now() < offlineUntil) return;
     if (!connected()) {
+      offlineUntil = home.now() + 10000;
       attempt = 0;
       return;
     }
     if (attempt != 0 && home.now() - attempt < 300000) return;
     int token = generation;
     busy = true;
+    home.weatherChanged();
     attempt = home.now();
     String url =
         String.format(
@@ -204,8 +214,8 @@ final class Weather {
                 c.setConnectTimeout(8000);
                 c.setReadTimeout(8000);
                 c.setInstanceFollowRedirects(false);
-                try (Scanner sc = new Scanner(c.getInputStream(), "UTF-8")) {
-                  JSONObject data = new JSONObject(sc.useDelimiter("\\A").next()),
+                try (InputStream in = c.getInputStream()) {
+                  JSONObject data = new JSONObject(ForecastBody.read(in)),
                       current = data.getJSONObject("current"),
                       hourly = data.getJSONObject("hourly");
                   float t = (float) current.getDouble("temperature_2m");
@@ -236,7 +246,11 @@ final class Weather {
                     });
               } finally {
                 if (c != null) c.disconnect();
-                home.h.post(() -> busy = false);
+                home.h.post(
+                    () -> {
+                      busy = false;
+                      home.weatherChanged();
+                    });
               }
             },
             "Weather")

@@ -41,7 +41,8 @@ final class ElmStream {
     int port = Integer.parseInt(parts[4]);
     try {
       InetAddress address = InetAddress.getByAddress(ip);
-      if (!address.isSiteLocalAddress() || port < 1) throw new IllegalArgumentException();
+      if (!address.isSiteLocalAddress() || port < 1 || port > 65535)
+        throw new IllegalArgumentException();
       return new InetSocketAddress(address, port);
     } catch (UnknownHostException e) {
       throw new IllegalArgumentException(e);
