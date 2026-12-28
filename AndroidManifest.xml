@@ -11,7 +11,7 @@
  <uses-feature android:name="android.hardware.bluetooth_le" android:required="false"/>
  <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
  <application android:icon="@drawable/dashboard" android:label="Drive Dashboard" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:allowBackup="false" android:usesCleartextTraffic="false" android:hardwareAccelerated="true">
-  <activity android:name=".Home" android:launchMode="singleTask" android:screenOrientation="sensorLandscape" android:exported="true">
+  <activity android:name=".Home" android:configChanges="uiMode" android:launchMode="singleTask" android:screenOrientation="sensorLandscape" android:exported="true">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
   </activity>

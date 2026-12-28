@@ -32,7 +32,25 @@ final class Options {
     }
   }
 
+  int brightnessSignal() {
+    try {
+      return Settings.System.getInt(
+          home.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, -1);
+    } catch (RuntimeException e) {
+      return -1;
+    }
+  }
+
+  private Boolean lastDay;
+
   boolean day() {
+    if (home.flag("followDimmer")) {
+      int off = p.getInt("lightsOff", -1), on = p.getInt("lightsOn", -1);
+      lastDay =
+          Schedule.dimmerDay(
+              brightnessSignal(), off, on, lastDay != null ? lastDay : home.flag("day"));
+      return lastDay;
+    }
     if (home.flag("followSystem")) {
       int mode = systemMode();
       if (mode == Configuration.UI_MODE_NIGHT_YES) return false;
@@ -49,6 +67,7 @@ final class Options {
   void manual() {
     p.edit()
         .putBoolean("day", !day())
+        .putBoolean("followDimmer", false)
         .putBoolean("followSystem", false)
         .putBoolean("auto", false)
         .apply();
@@ -72,6 +91,7 @@ final class Options {
                 p.edit()
                     .putInt("sunrise", day)
                     .putInt("sunset", t)
+                    .putBoolean("followDimmer", false)
                     .putBoolean("followSystem", false)
                     .putBoolean("auto", true)
                     .apply();
@@ -90,28 +110,109 @@ final class Options {
       "Light",
       "Dark",
       "Schedule · " + time(p.getInt("sunrise", 420)) + " – " + time(p.getInt("sunset", 1140)),
-      "Follow Android · " + signal()
+      "Follow Android · " + signal(),
+      "Headlights · calibrate"
     };
     new AlertDialog.Builder(home)
         .setTitle("Display mode")
         .setSingleChoiceItems(
             entries,
-            home.flag("followSystem") ? 3 : home.flag("auto") ? 2 : day() ? 0 : 1,
+            home.flag("followDimmer")
+                ? 4
+                : home.flag("followSystem") ? 3 : home.flag("auto") ? 2 : day() ? 0 : 1,
             (d, i) -> {
               d.dismiss();
-              if (i == 2) chooseTime(true, 0);
+              if (i == 4) calibrate();
+              else if (i == 2) chooseTime(true, 0);
               else if (i == 3) {
-                p.edit().putBoolean("followSystem", true).apply();
+                p.edit().putBoolean("followDimmer", false).putBoolean("followSystem", true).apply();
                 home.layout();
                 home.toast("Follows Android night mode when available");
               } else {
                 p.edit()
                     .putBoolean("day", i == 0)
+                    .putBoolean("followDimmer", false)
                     .putBoolean("followSystem", false)
                     .putBoolean("auto", false)
                     .apply();
                 home.layout();
               }
+            })
+        .show();
+  }
+
+  void calibrate() {
+    new AlertDialog.Builder(home)
+        .setTitle("Headlights off · 1 of 2")
+        .setMessage(
+            "While parked, switch the headlights off. Wait for the display to settle. Leave the"
+                + " brightness controls alone during both steps.")
+        .setNegativeButton("Cancel", null)
+        .setPositiveButton(
+            "Record off",
+            (d, i) -> {
+              int off = brightnessSignal(), mode = systemMode();
+              new AlertDialog.Builder(home)
+                  .setTitle("Headlights on · 2 of 2")
+                  .setMessage(
+                      "Off reading · "
+                          + signal()
+                          + " · brightness "
+                          + off
+                          + "\n\nSwitch the headlights on and wait for the screen to settle.")
+                  .setNegativeButton("Cancel", null)
+                  .setPositiveButton("Record on", (di, j) -> calibrationResult(mode, off))
+                  .show();
+            })
+        .show();
+  }
+
+  void calibrationResult(int mode, int off) {
+    int on = brightnessSignal();
+    boolean androidNight =
+        mode == Configuration.UI_MODE_NIGHT_NO && systemMode() == Configuration.UI_MODE_NIGHT_YES;
+    boolean dim = Schedule.canCalibrate(off, on);
+    AlertDialog.Builder dialog = new AlertDialog.Builder(home);
+    if (!androidNight && !dim) {
+      dialog
+          .setTitle("No clear headlight signal")
+          .setMessage(
+              "Android did not switch from day to night. Brightness went from "
+                  + off
+                  + " to "
+                  + on
+                  + ". Your display mode is unchanged. Try again or use a schedule.")
+          .setNegativeButton("Close", null)
+          .setPositiveButton("Retry", (d, i) -> calibrate())
+          .show();
+      return;
+    }
+    dialog
+        .setTitle(androidNight ? "Android night mode detected" : "Brightness change detected")
+        .setMessage(
+            androidNight
+                ? "Use Android day and night mode to follow your lights?"
+                : "Lights off · "
+                    + off
+                    + "\nLights on · "
+                    + on
+                    + "\n\n"
+                    + "Use Android brightness to switch themes? Manual or automatic brightness"
+                    + " changes can also switch the theme.")
+        .setNegativeButton("Cancel", null)
+        .setPositiveButton(
+            "Use signal",
+            (d, i) -> {
+              lastDay = false;
+              p.edit()
+                  .putBoolean("followDimmer", !androidNight)
+                  .putBoolean("followSystem", androidNight)
+                  .putBoolean("auto", false)
+                  .putBoolean("day", false)
+                  .putInt("lightsOff", off)
+                  .putInt("lightsOn", on)
+                  .apply();
+              home.layout();
             })
         .show();
   }
@@ -169,9 +270,11 @@ final class Options {
     String[] items = {
       "Device diagnostics",
       "Display mode · "
-          + (home.flag("followSystem")
-              ? "Android · " + signal()
-              : home.flag("auto") ? "scheduled" : day() ? "light" : "dark"),
+          + (home.flag("followDimmer")
+              ? "headlights"
+              : home.flag("followSystem")
+                  ? "Android · " + signal()
+                  : home.flag("auto") ? "scheduled" : day() ? "light" : "dark"),
       "Volume control · " + home.volumeMode().label,
       "OBD-II speed & RPM",
       "Startup app · " + startName(),

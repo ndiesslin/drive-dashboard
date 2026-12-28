@@ -44,7 +44,11 @@ final class Weather {
 
   String missing() {
     if (!home.permitted()) return "Allow GPS";
-    if (home.gps == null || !home.gps.isProviderEnabled("gps")) return "GPS off";
+    try {
+      if (home.gps == null || !home.gps.isProviderEnabled("gps")) return "GPS off";
+    } catch (RuntimeException e) {
+      return "GPS off";
+    }
     if (!connected()) return "Offline";
     if (busy) return "Updating…";
     if (failed) return "Retry";
@@ -74,8 +78,8 @@ final class Weather {
   String details() {
     if (!enabled())
       return "Allow Open-Meteo to receive approximate GPS coordinates rounded to 0.1° for weather?"
-                 + " Requires GPS and internet via Wi-Fi, a phone hotspot or onboard data. No route"
-                 + " history is sent.";
+          + " Requires GPS and internet via Wi-Fi, a phone hotspot or onboard data. No route"
+          + " history is sent.";
     if (!p.contains("stamp")) {
       switch (missing()) {
         case "Allow GPS":
@@ -84,10 +88,10 @@ final class Weather {
           return "Turn on GPS in the head unit’s location settings.";
         case "Offline":
           return "Connect the head unit to Wi-Fi, a phone hotspot or onboard data. Bluetooth audio"
-                     + " alone does not share internet.";
+              + " alone does not share internet.";
         case "Retry":
           return "The forecast request failed. Check internet access and the head unit clock, then"
-                     + " refresh.";
+              + " refresh.";
         case "Updating…":
           return "Downloading the forecast…";
         default:

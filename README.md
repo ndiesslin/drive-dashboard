@@ -42,3 +42,16 @@ The parser tests cover fragmented replies, headers, zero, unsupported PID and ma
 
 ## RC5 volume test
 Wheel steps and the two volume buttons default to AudioManager.adjustVolume(direction, 0). This intentionally omits FLAG_SHOW_UI. The Android 9 emulator logged commands without consistently changing levels when that flag was set. The other two modes are under Settings → Preferences → Volume control. Mute and the readout still use the media stream. The emulator test fixture plays silent PCM and checks Android's reported media index after each gesture. No amplifier hardware is simulated.
+
+## RC6
+
+* Swipe across the center to switch between road speed and RPM. The dashboard uses the selected adapter while in the foreground. Select GPS only to limit OBD polling to the RPM page. No adapter is selected by default. An existing BLE selection carries over. Trips and weather remain GPS-based.
+* Supported transports include paired Classic Bluetooth SPP (VP11), BLE with the RC3 characteristic layouts, and a private IPv4 TCP socket on Wi-Fi. Adapters must implement the ELM327 text protocol. Requests are limited to adapter configuration and service 01 PIDs 0C and 0D. The speed readout switches to GPS if the adapter is unavailable, a reply is invalid or a sample reaches two seconds old. GPS expires after five seconds. A real zero remains zero.
+* Use Display mode → Headlights to compare Android night mode and system brightness with the lights off and on. The brightness fallback uses hysteresis. It cannot detect proprietary dimming hidden from Android.
+* Hold a media arrow to select per-player controls. Phone / Zlink sends discrete Play and Pause keys and keeps the original skip commands with user-specified labels. The launcher cannot read the iPhone settings or guarantee that the bridge forwards keys. Weather shows permission, GPS and connection guidance.
+* Tests include a simulated player that ignores transport pause, fragmented ELM messages, zero speed, address checks and dimmer thresholds. For setup and remaining hardware checks see [Install and test](Install-and-test.txt).
+
+### Android 9 emulator checks
+[Light](docs/rc6/day6.png) · [Dark](docs/rc6/dark6.png) · [RPM](docs/rc6/rpm6.png) · [GPS fallback](docs/rc6/fallback6.png)
+
+The signed APK ran on an API 28 AVD with 2 GB of RAM. A local ELM simulator over the emulator Wi-Fi connection supplied 80 km/h and 2,450 rpm. Missing speed data switched the dial to simulated GPS at 62 mph. Media and navigation came from the test app. Android night mode and brightness changes were simulated separately. This does not establish compatibility with any specific head unit, adapter, or phone bridge.

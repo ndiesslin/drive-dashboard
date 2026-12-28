@@ -76,6 +76,8 @@ final class Support {
             : Math.max(0, a.now() - a.fix) / 1000 + " s old · ±" + Math.round(a.accuracy) + " m")
         + "\nAndroid display signal "
         + a.options.signal()
+        + " · brightness "
+        + a.options.brightnessSignal()
         + "\nWheel mode "
         + a.volumeMode().label
         + "\nMedia volume "
@@ -144,7 +146,8 @@ final class Support {
         edit.putInt(key, j.getInt(key));
       }
       if (j.getInt("sunrise") == j.getInt("sunset")) throw new IOException();
-      edit.putBoolean("followSystem", j.optBoolean("followSystem", false));
+      edit.putBoolean("followDimmer", false)
+          .putBoolean("followSystem", j.optBoolean("followSystem", false));
       int missing = 0;
       for (String key : PINS) {
         if (!(j.get(key) instanceof String)) throw new IOException();

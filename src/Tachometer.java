@@ -41,10 +41,11 @@ final class Tachometer {
 
   private void speed(int kmh) {
     handler.removeCallbacks(staleSpeed);
+    float previous = vehicleSpeed;
     lastSpeed = home.now();
     vehicleSpeed = kmh < 0 ? -1 : kmh / 3.6f;
     if (kmh >= 0) handler.postDelayed(staleSpeed, 2000);
-    if (home.dial != null) home.dial.invalidate();
+    if (previous != vehicleSpeed && home.dial != null) home.dial.invalidate();
   }
 
   String command() {
@@ -127,6 +128,7 @@ final class Tachometer {
   }
 
   void update(int reading, String state) {
+    if (rpm == reading && status.equals(state)) return;
     rpm = reading;
     status = state;
     if (home.dial != null) home.dial.invalidate();
