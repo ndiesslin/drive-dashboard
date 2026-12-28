@@ -6,6 +6,7 @@ import android.media.session.*;
 
 public class Sample extends Activity {
   static MediaSession session;
+  static AudioTrack silence;
 
   public void onCreate(android.os.Bundle b) {
     super.onCreate(b);
@@ -39,6 +40,27 @@ public class Sample extends Activity {
         });
     state(3);
     session.setActive(true);
+    // A MediaSession alone does not make Android select an active audio stream.
+    if (silence != null) silence.release();
+    silence =
+        new AudioTrack.Builder()
+            .setAudioAttributes(
+                new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build())
+            .setAudioFormat(
+                new AudioFormat.Builder()
+                    .setSampleRate(44100)
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                    .build())
+            .setTransferMode(AudioTrack.MODE_STATIC)
+            .setBufferSizeInBytes(88200)
+            .build();
+    silence.write(new byte[88200], 0, 88200);
+    silence.setLoopPoints(0, 44100, -1);
+    silence.play();
   }
 
   void state(int i) {

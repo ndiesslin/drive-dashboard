@@ -34,3 +34,26 @@ adb shell cat /sdcard/dashboard-test.xml | grep -q 'PAUSED'
 adb shell input tap 760 428
 adb shell dumpsys meminfo local.drive.dashboard | grep 'TOTAL:'
 echo "Home, media and route checks passed."
+
+# Run only on this disposable AVD with the silent test player active.
+media_level() {
+  adb shell media volume --stream 3 --get | awk '/volume is/{print $4}'
+}
+initial=$(media_level)
+trap 'adb shell media volume --stream 3 --set "$initial" >/dev/null; adb shell am force-stop local.sample.drive; rm -rf -- "$DIR"' EXIT
+adb shell media volume --stream 3 --set 6
+sleep 1
+adb shell input tap 141 437
+sleep 1
+minus=$(media_level)
+adb shell input tap 372 437
+sleep 1
+plus=$(media_level)
+adb shell input swipe 91 251 211 106 480
+sleep 1
+cw=$(media_level)
+adb shell input swipe 211 106 91 251 480
+sleep 1
+ccw=$(media_level)
+echo "Media volume: 6, minus $minus, plus $plus, clockwise $cw, counterclockwise $ccw"
+[ "$minus" -eq 5 ] && [ "$plus" -eq 6 ] && [ "$cw" -gt 6 ] && [ "$ccw" -lt "$cw" ] || exit 1

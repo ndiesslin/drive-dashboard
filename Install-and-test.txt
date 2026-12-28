@@ -1,9 +1,9 @@
-DRIVE DASHBOARD 1.0 RC4
+DRIVE DASHBOARD 1.0 RC5
 Android 9 landscape • local.drive.dashboard
 
 Install while parked
 1. Note your factory Home app and how to reopen it. Keep it installed.
-2. Copy Drive-Dashboard-1.0-rc4.apk to USB, open it in the head unit file manager and choose Install or Update. Use the same signer to keep your pins. If Android asks, allow installation from that file manager and revoke it afterward. Do not bypass device-management restrictions.
+2. Copy Drive-Dashboard-1.0-rc5.apk to USB, open it in the head unit file manager and choose Install or Update. Use the same signer to keep your pins. If Android asks, allow installation from that file manager and revoke it afterward. Do not bypass device-management restrictions.
 3. Open Drive Dashboard from the app drawer. Choose Just once if a Home chooser appears. The dock works without location or notification access.
 4. Test the dial at a low speaker volume. Try one + and one −, drag along the ring, and tap VOL to mute. Confirm actual sound changes. Android's media stream can be independent of the factory amplifier or radio.
 5. Verify factory reverse camera, steering-wheel controls, radio and calls, then ignition sleep and wake before selecting a permanent default. Check the factory controls again after selecting Home.
@@ -38,3 +38,7 @@ RC3 optional OBD-II engine RPM
 
 RC4 suggested pins
 First launch fills unassigned slots with installed navigation, music, phone and radio apps. If those are unavailable, the launcher tries Settings, Contacts, Files and Clock. These shortcuts do not change Android defaults. Hold any tile to change or clear it. Settings > Preferences > Restore suggested pins replaces all four shortcuts after confirmation. Older versions did not distinguish a cleared slot from an unassigned one. Clear it again once after upgrading if needed.
+
+RC5 Android active stream volume
+On the first upgrade from RC4 or earlier, the wheel and +/− use Android active stream. To change it, go to Settings > Preferences > Volume control. Direct media level and Media steps remain available.
+While parked and not on a call, play a quiet track in an Android app. Try one minus, one plus and a short drag in each direction. This mode deliberately skips the Android volume popup. Android chooses the stream, which can include a call. The dashboard VOL readout and mute control still refer to media. The factory radio or amplifier may be separate. If Android reports fixed volume, use the physical controls. Report whether VOL changes and whether the sound changes for each source.

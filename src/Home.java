@@ -620,22 +620,53 @@ public class Home extends Activity implements LocationListener {
     }
   }
 
+  enum VolumeMode {
+    ACTIVE("Android active stream"),
+    MEDIA_STEPS("Media steps"),
+    DIRECT("Direct media level");
+
+    final String label;
+
+    VolumeMode(String label) {
+      this.label = label;
+    }
+  }
+
+  VolumeMode volumeMode() {
+    // RC5 tries Android's selected stream on upgrade, even for RC4 Media steps users.
+    String name = p.getString("volumeMode", VolumeMode.ACTIVE.name());
+    try {
+      return VolumeMode.valueOf(name);
+    } catch (IllegalArgumentException e) {
+      return VolumeMode.ACTIVE;
+    }
+  }
+
   void change(int delta) {
-    if (flag("steps")) {
-      if (audio.isVolumeFixed()) {
+    VolumeMode mode = volumeMode();
+    if (mode == VolumeMode.DIRECT) {
+      set(audio.getStreamVolume(MUSIC) + delta);
+      return;
+    }
+    int direction = delta > 0 ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER;
+    try {
+      if (mode == VolumeMode.ACTIVE) {
+        // Let Android route each step. Do not also write the media level.
+        // FLAG_SHOW_UI swallowed the first step on the API 28 emulator.
+        audio.adjustVolume(direction, 0);
+        // AudioService can apply the change after this method returns.
+        h.removeCallbacks(refreshVolume);
+        h.postDelayed(refreshVolume, 100);
+      } else if (audio.isVolumeFixed()) {
         toast("Use the head unit volume controls");
         return;
+      } else {
+        audio.adjustStreamVolume(MUSIC, direction, AudioManager.FLAG_SHOW_UI);
       }
-      try {
-        audio.adjustStreamVolume(
-            MUSIC,
-            delta > 0 ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER,
-            AudioManager.FLAG_SHOW_UI);
-      } catch (RuntimeException error) {
-        toast("Media volume unavailable");
-      }
-      volume();
-    } else set(audio.getStreamVolume(MUSIC) + delta);
+    } catch (RuntimeException error) {
+      toast("Volume unavailable");
+    }
+    volume();
   }
 
   void set(int value) {
@@ -664,6 +695,7 @@ public class Home extends Activity implements LocationListener {
     if (!value.contentEquals(t.getText())) t.setText(value);
   }
 
+  final Runnable refreshVolume = this::volume;
   int shownVolume = -1;
   float shownSpeed = Float.NaN;
 
@@ -755,9 +787,10 @@ public class Home extends Activity implements LocationListener {
         beginY = y;
         ring = radius > .7;
         angle = t;
-        steps = flag("steps");
+        VolumeMode mode = volumeMode();
+        steps = mode != VolumeMode.DIRECT;
         value = steps ? 0 : audio.getStreamVolume(MUSIC);
-        if (ring && audio.isVolumeFixed()) {
+        if (ring && mode != VolumeMode.ACTIVE && audio.isVolumeFixed()) {
           toast("Use the head unit volume controls");
           return false;
         }
@@ -938,6 +971,7 @@ public class Home extends Activity implements LocationListener {
     tach.pause();
     h.removeCallbacks(options.launch);
     h.removeCallbacks(tick);
+    h.removeCallbacks(refreshVolume);
     if (tracking)
       try {
         gps.removeUpdates(this);

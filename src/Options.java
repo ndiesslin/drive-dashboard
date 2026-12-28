@@ -148,13 +148,16 @@ final class Options {
   }
 
   void volumeMode() {
+    Home.VolumeMode[] modes = Home.VolumeMode.values();
+    String[] labels = new String[modes.length];
+    for (int i = 0; i < modes.length; i++) labels[i] = modes[i].label;
     new AlertDialog.Builder(home)
         .setTitle("Volume control")
         .setSingleChoiceItems(
-            new String[] {"Direct media level", "Media steps · show Android volume"},
-            home.flag("steps") ? 1 : 0,
+            labels,
+            home.volumeMode().ordinal(),
             (dialog, i) -> {
-              p.edit().putBoolean("steps", i == 1).apply();
+              p.edit().putString("volumeMode", modes[i].name()).apply();
               dialog.dismiss();
               if (home.audio.isVolumeFixed())
                 home.toast("Android reports fixed volume. Use the physical controls.");
@@ -169,7 +172,7 @@ final class Options {
           + (home.flag("followSystem")
               ? "Android · " + signal()
               : home.flag("auto") ? "scheduled" : day() ? "light" : "dark"),
-      "Volume control · " + (home.flag("steps") ? "steps" : "direct"),
+      "Volume control · " + home.volumeMode().label,
       "OBD-II tachometer",
       "Startup app · " + startName(),
       "Navigation app · " + appName("maps", "System"),

@@ -39,3 +39,6 @@ The parser tests cover fragmented replies, headers, zero, unsupported PID and ma
 
 ## RC4 suggested pins
 [Fresh Android 9 emulator dock](docs/rc4/rc4-dock.png) with simulated media, GPS and navigation. The image has no radio, so the fourth shortcut opens Settings. Existing pins survive upgrades. Hold a tile to customize it, or use Settings → Preferences → Restore suggested pins to scan again and replace all four. No apps are installed or made system defaults. RC3 and earlier cleared pins by deleting the preference, so formerly cleared slots can be filled once on upgrade.
+
+## RC5 volume test
+Wheel steps and the two volume buttons default to AudioManager.adjustVolume(direction, 0). This intentionally omits FLAG_SHOW_UI. The Android 9 emulator logged commands without consistently changing levels when that flag was set. The other two modes are under Settings → Preferences → Volume control. Mute and the readout still use the media stream. The emulator test fixture plays silent PCM and checks Android's reported media index after each gesture. No amplifier hardware is simulated.

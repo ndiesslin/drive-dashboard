@@ -77,7 +77,7 @@ final class Support {
         + "\nAndroid display signal "
         + a.options.signal()
         + "\nWheel mode "
-        + (a.flag("steps") ? "steps" : "direct")
+        + a.volumeMode().label
         + "\nMedia volume "
         + a.audio.getStreamVolume(Home.MUSIC)
         + " / "
