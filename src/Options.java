@@ -173,7 +173,7 @@ final class Options {
               ? "Android · " + signal()
               : home.flag("auto") ? "scheduled" : day() ? "light" : "dark"),
       "Volume control · " + home.volumeMode().label,
-      "OBD-II tachometer",
+      "OBD-II speed & RPM",
       "Startup app · " + startName(),
       "Navigation app · " + appName("maps", "System"),
       "Restore suggested pins",

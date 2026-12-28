@@ -775,6 +775,9 @@ public class Home extends Activity implements LocationListener {
       ink.setTextAlign(Paint.Align.CENTER);
       ink.setTextSize(r * .12f);
       ink.setLetterSpacing(.16f);
+      float obd = tach.speed();
+      float speed = obd >= 0 ? obd : now() - fix <= 5000 ? Home.this.speed : -1;
+      String source = obd >= 0 ? "OBD-II" : "GPS";
       if (tach.visible) {
         c.drawText("RPM", 0, -r * .43f, ink);
         ink.setLetterSpacing(-.04f);
@@ -786,7 +789,8 @@ public class Home extends Activity implements LocationListener {
         ink.setTextSize(r * .12f);
         c.drawText(tach.rpm < 0 ? tach.status : "ENGINE SPEED", 0, r * .49f, ink);
         if (speed >= 0)
-          c.drawText(convert(speed) + (flag("km") ? " km/h" : " mph"), 0, r * .72f, ink);
+          c.drawText(
+              convert(speed) + (flag("km") ? " km/h" : " mph") + " · " + source, 0, r * .72f, ink);
         return;
       }
       c.drawText(flag("km") ? "KM/H" : "MPH", 0, -r * .43f, ink);
@@ -795,7 +799,12 @@ public class Home extends Activity implements LocationListener {
       ink.setFakeBoldText(true);
       c.drawText(speed < 0 ? "—" : "" + convert(speed), 0, r * .355f, ink);
       ink.setFakeBoldText(false);
-      if (speed < 0) {
+      ink.setLetterSpacing(.08f);
+      if (speed >= 0) {
+        ink.setTextSize(r * .11f);
+        c.drawText(source, 0, r * .61f, ink);
+      } else {
+        ink.setLetterSpacing(0);
         ink.setTextSize(r * .13f);
         c.drawText(permitted() ? "Waiting for GPS" : "Enable GPS", 0, r * .61f, ink);
       }
@@ -989,7 +998,7 @@ public class Home extends Activity implements LocationListener {
     if (scanWhenResumed) {
       scanWhenResumed = false;
       tach.scan();
-    } else if (tach.visible) tach.refresh();
+    } else tach.refresh();
     listen();
     tick.run();
     options.startup();

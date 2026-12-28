@@ -10,7 +10,7 @@ import android.widget.ArrayAdapter;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
-/** Android 9 BLE client for explicitly selected text-based ELM adapters. */
+/** Android 9 OBD client for explicitly selected text-based ELM adapters. */
 final class Tachometer {
   private static final String ADDRESS = "rpmDevice";
   private final Home home;
@@ -25,13 +25,51 @@ final class Tachometer {
     this.home = home;
   }
 
-  void show(boolean show) {
-    visible = show;
-    refresh();
+  SerialElm serial;
+  private static final String TYPE = "obdTransport";
+  private final Runnable retry = this::refresh;
+  private final Runnable staleRpm = () -> update(-1, "Waiting");
+  private final Runnable staleSpeed = () -> speed(-1);
+  private long nextSpeed;
+  private boolean preferSpeed;
+  private float vehicleSpeed = -1;
+  private long lastSpeed;
+
+  float speed() {
+    return home.now() - lastSpeed < 2000 ? vehicleSpeed : -1;
   }
 
-  void refresh() {
-    disconnect();
+  private void speed(int kmh) {
+    handler.removeCallbacks(staleSpeed);
+    lastSpeed = home.now();
+    vehicleSpeed = kmh < 0 ? -1 : kmh / 3.6f;
+    if (kmh >= 0) handler.postDelayed(staleSpeed, 2000);
+    if (home.dial != null) home.dial.invalidate();
+  }
+
+  String command() {
+    return !visible || (preferSpeed && home.now() >= nextSpeed)
+        ? RpmProtocol.SPEED
+        : RpmProtocol.REQUEST;
+  }
+
+  int reading(String command, String response) {
+    boolean road = command.equals(RpmProtocol.SPEED);
+    int reading = road ? RpmProtocol.speed(response) : RpmProtocol.parse(response);
+    if (road) {
+      speed(reading);
+      nextSpeed = home.now() + (reading < 0 ? 8000 : 650);
+    } else {
+      handler.removeCallbacks(staleRpm);
+      update(reading, reading < 0 ? "No RPM data" : "");
+      if (reading >= 0) handler.postDelayed(staleRpm, 2000);
+    }
+    if (reading < 0 && (!visible || !road)) return 1000;
+    return home.flag("lite") ? 500 : 180;
+  }
+
+  void show(boolean show) {
+    visible = show;
     if (home.dial != null) {
       home.dial.setContentDescription(
           visible
@@ -39,24 +77,53 @@ final class Tachometer {
               : "Speed. Swipe left for RPM or tap for GPS.");
       home.dial.invalidate();
     }
-    if (!visible || !home.live) return;
+    if ((current == null && serial == null) || (!visible && !preferSpeed)) refresh();
+    else if (!visible) {
+      handler.removeCallbacks(staleRpm);
+      update(-1, "Waiting");
+    }
+  }
+
+  void refresh() {
+    disconnect();
+    preferSpeed = home.p.getBoolean("preferObd", true);
+    if ((!visible && !preferSpeed) || !home.live || stopScan != null) return;
     String id = home.p.getString(ADDRESS, "");
     if (id.isEmpty()) {
       update(-1, "Tap to set up");
       return;
     }
-    BluetoothAdapter bt = BluetoothAdapter.getDefaultAdapter();
+    String type = home.p.getString(TYPE, "BLE");
+    update(-1, "Connecting");
     try {
-      if (bt == null || !bt.isEnabled()) {
-        update(-1, "Bluetooth off");
+      if (type.equals("Wi-Fi")) {
+        serial = new SerialElm(this, home);
+        serial.start(id, null);
         return;
       }
-      current = new Session();
-      current.start(bt.getRemoteDevice(id));
+      BluetoothAdapter bt = BluetoothAdapter.getDefaultAdapter();
+      if (bt == null || !bt.isEnabled()) {
+        failed("Bluetooth off");
+        return;
+      }
+      BluetoothDevice device = bt.getRemoteDevice(id);
+      if (type.equals("Classic")) {
+        serial = new SerialElm(this, home);
+        serial.start(id, device);
+      } else {
+        current = new Session();
+        current.start(device);
+      }
     } catch (RuntimeException e) {
-      disconnect();
-      update(-1, "Check adapter");
+      failed("Check adapter");
     }
+  }
+
+  void failed(String state) {
+    disconnect();
+    update(-1, state);
+    if (home.live && (visible || preferSpeed) && !state.equals("Unsupported"))
+      handler.postDelayed(retry, 15000);
   }
 
   void update(int reading, String state) {
@@ -66,10 +133,18 @@ final class Tachometer {
   }
 
   void disconnect() {
+    handler.removeCallbacks(retry);
+    handler.removeCallbacks(staleRpm);
     if (current != null) {
       current.close();
       current = null;
     }
+    if (serial != null) {
+      serial.cancel();
+      serial = null;
+    }
+    speed(-1);
+    nextSpeed = 0;
     rpm = -1;
   }
 
@@ -78,29 +153,140 @@ final class Tachometer {
     disconnect();
   }
 
+  void select(String type, String address) {
+    home.p.edit().putString(TYPE, type).putString(ADDRESS, address).apply();
+    home.panel(0);
+    disconnect();
+    show(true);
+  }
+
   void settings() {
     String saved = home.p.getString(ADDRESS, "");
-    AlertDialog.Builder dialog =
+    String type = home.p.getString(TYPE, "BLE");
+    boolean enabled = home.p.getBoolean("preferObd", true);
+    List<String> menu =
+        new ArrayList<>(
+            Arrays.asList(
+                "Bluetooth Classic · paired / VP11",
+                "Bluetooth LE · scan",
+                "Wi-Fi · IP address and port",
+                "Speed · " + (enabled ? "OBD-II then GPS" : "GPS only"),
+                "Android Bluetooth settings"));
+    if (!saved.isEmpty()) {
+      menu.add("Reconnect");
+      menu.add("Forget adapter");
+    }
+    new AlertDialog.Builder(home)
+        .setTitle(
+            "OBD-II"
+                + (saved.isEmpty()
+                    ? " · Choose adapter"
+                    : " · "
+                        + type
+                        + " · "
+                        + (type.equals("Wi-Fi")
+                            ? saved
+                            : saved.substring(Math.max(0, saved.length() - 5)))))
+        .setItems(
+            menu.toArray(new String[0]),
+            (d, i) -> {
+              switch (i) {
+                case 0:
+                  paired();
+                  break;
+                case 1:
+                  scan();
+                  break;
+                case 2:
+                  wifi();
+                  break;
+                case 3:
+                  home.p.edit().putBoolean("preferObd", !enabled).apply();
+                  home.toast(enabled ? "Speed from GPS only" : "OBD-II speed with GPS fallback");
+                  refresh();
+                  break;
+                case 4:
+                  home.start(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
+                  break;
+                case 5:
+                  refresh();
+                  break;
+                case 6:
+                  home.p.edit().remove(ADDRESS).remove(TYPE).apply();
+                  disconnect();
+                  show(false);
+                  break;
+              }
+            })
+        .setNegativeButton("Close", null)
+        .show();
+  }
+
+  void paired() {
+    try {
+      BluetoothAdapter bt = BluetoothAdapter.getDefaultAdapter();
+      List<BluetoothDevice> devices = new ArrayList<>();
+      if (bt != null && bt.isEnabled()) devices.addAll(bt.getBondedDevices());
+      AlertDialog.Builder dialog =
+          new AlertDialog.Builder(home)
+              .setTitle("Paired Bluetooth Classic")
+              .setPositiveButton(
+                  "Bluetooth settings",
+                  (d, i) -> home.start(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)))
+              .setNegativeButton("Cancel", null);
+      if (devices.isEmpty())
+        dialog.setMessage(
+            "No paired devices visible to Android. Pair the VP11 as OBDII with PIN 1234, then"
+                + " return here. Some factory radios hide Bluetooth from apps.");
+      else {
+        String[] labels = new String[devices.size()];
+        for (int i = 0; i < devices.size(); i++) {
+          BluetoothDevice dev = devices.get(i);
+          labels[i] =
+              (dev.getName() == null ? "Unknown" : dev.getName()) + " · " + dev.getAddress();
+        }
+        dialog.setItems(labels, (d, i) -> select("Classic", devices.get(i).getAddress()));
+      }
+      dialog.show();
+    } catch (RuntimeException e) {
+      home.toast("Paired devices unavailable");
+    }
+  }
+
+  void wifi() {
+    android.widget.EditText input = new android.widget.EditText(home);
+    input.setSingleLine();
+    input.setText(
+        "Wi-Fi".equals(home.p.getString(TYPE, ""))
+            ? home.p.getString(ADDRESS, "")
+            : "192.168.0.10:35000");
+    input.setSelectAllOnFocus(true);
+    AlertDialog dialog =
         new AlertDialog.Builder(home)
-            .setTitle("OBD-II tachometer")
+            .setTitle("ELM327 over Wi-Fi")
             .setMessage(
-                (saved.isEmpty()
-                        ? "No adapter selected."
-                        : "Saved adapter · " + saved.substring(Math.max(0, saved.length() - 5)))
-                    + "\n\n"
-                    + "Select a Bluetooth LE OBD adapter that accepts ELM327 commands. Swipe left"
-                    + " across the speed digits for RPM and right to return. Only the RPM screen"
-                    + " connects.")
-            .setPositiveButton("Find adapter", (d, i) -> scan())
-            .setNegativeButton("Close", null);
-    if (!saved.isEmpty())
-      dialog.setNeutralButton(
-          "Forget",
-          (d, i) -> {
-            home.p.edit().remove(ADDRESS).apply();
-            show(false);
-          });
-    dialog.show();
+                "Join your adapter’s Wi-Fi first. Enter its private IPv4 address and TCP port. This"
+                    + " network may interrupt internet or wireless projection.")
+            .setView(input)
+            .setNegativeButton("Cancel", null)
+            .setNeutralButton(
+                "Wi-Fi settings", (d, i) -> home.start(new Intent(Settings.ACTION_WIFI_SETTINGS)))
+            .setPositiveButton("Connect", null)
+            .show();
+    dialog
+        .getButton(AlertDialog.BUTTON_POSITIVE)
+        .setOnClickListener(
+            v -> {
+              String value = input.getText().toString().trim();
+              try {
+                ElmStream.endpoint(value);
+              } catch (IllegalArgumentException e) {
+                input.setError("Use a private IPv4 address and port");
+                return;
+              }
+              dialog.dismiss();
+              select("Wi-Fi", value);
+            });
   }
 
   void scan() {
@@ -139,9 +325,7 @@ final class Tachometer {
                 labels,
                 (d, index) -> {
                   BluetoothDevice picked = found.get(index);
-                  home.p.edit().putString(ADDRESS, picked.getAddress()).apply();
-                  home.panel(0);
-                  show(true);
+                  select("BLE", picked.getAddress());
                 })
             .setNegativeButton("Cancel", null)
             .create();
@@ -176,7 +360,7 @@ final class Tachometer {
     dialog.setOnDismissListener(
         d -> {
           if (stopScan != null) stopScan.run();
-          if (visible && home.live && current == null) refresh();
+          if (home.live && current == null && serial == null) refresh();
         });
     dialog.show();
     try {
@@ -196,18 +380,15 @@ final class Tachometer {
     BluetoothGatt gatt;
     BluetoothGattCharacteristic tx, rx;
     final RpmProtocol parser = new RpmProtocol();
-    final String[] init = {"ATE0", "ATL0", "ATH0", "ATSP0"};
-    int phase, failures;
+    final String[] init = RpmProtocol.INIT;
+    String cmd;
+    int phase, delay;
     boolean awaiting, writing, received, closed;
     final Runnable timeout = () -> fail("No response");
-    final Runnable stale =
-        () -> {
-          if (valid()) update(-1, "Waiting");
-        };
     final Runnable next = this::request;
 
     boolean valid() {
-      return !closed && this == current && home.live && visible;
+      return !closed && this == current && home.live && (visible || preferSpeed);
     }
 
     void start(BluetoothDevice device) {
@@ -226,7 +407,7 @@ final class Tachometer {
       closed = true;
       handler.removeCallbacks(timeout);
       handler.removeCallbacks(next);
-      handler.removeCallbacks(stale);
+
       if (gatt != null) {
         try {
           gatt.disconnect();
@@ -241,9 +422,7 @@ final class Tachometer {
 
     void fail(String reason) {
       if (!valid()) return;
-      close();
-      current = null;
-      update(-1, reason);
+      failed(reason);
     }
 
     void post(Runnable task) {
@@ -331,7 +510,7 @@ final class Tachometer {
 
     void request() {
       if (!valid()) return;
-      String cmd = phase < init.length ? init[phase] : RpmProtocol.REQUEST;
+      cmd = phase < init.length ? init[phase] : command();
       awaiting = true;
       writing = true;
       received = false;
@@ -370,21 +549,7 @@ final class Tachometer {
             String result = parser.accept(part);
             if (result == null) return;
             received = true;
-            if (phase >= init.length) {
-              int rpm = RpmProtocol.parse(result);
-              if (rpm < 0) {
-                update(-1, "No RPM data");
-                if (++failures >= 5) {
-                  fail("No RPM data");
-                  return;
-                }
-              } else {
-                failures = 0;
-                update(rpm, "");
-                handler.removeCallbacks(stale);
-                handler.postDelayed(stale, 2000);
-              }
-            }
+            delay = phase >= init.length ? reading(cmd, result) : 40;
             advance();
           });
     }
@@ -394,8 +559,7 @@ final class Tachometer {
       awaiting = false;
       handler.removeCallbacks(timeout);
       phase++;
-      handler.postDelayed(
-          next, phase <= init.length ? 40 : failures > 0 ? 1000 : home.flag("lite") ? 500 : 180);
+      handler.postDelayed(next, delay);
     }
   }
 }
