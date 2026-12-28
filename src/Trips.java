@@ -31,8 +31,8 @@ final class Trips {
         from.getFloat("previousTime", from.contains("stopped") ? 0 : (float) current.seconds);
     date = from.getInt("date", 0);
     today = load(from, "daily");
-    if (migrate) save();
-    rollover();
+    // A new day (including first install) already saves the migrated counters.
+    if (!rollover() && migrate) save();
   }
 
   static double value(SharedPreferences from, String key) {
@@ -56,15 +56,15 @@ final class Trips {
     rollover();
   }
 
-  void rollover() {
+  boolean rollover() {
     Calendar c = calendar;
     c.setTimeInMillis(System.currentTimeMillis());
     int day = c.get(Calendar.YEAR) * 1000 + c.get(Calendar.DAY_OF_YEAR);
-    if (day != date) {
-      today = new Trip(0, 0, 0, 0);
-      date = day;
-      save();
-    }
+    if (day == date) return false;
+    today = new Trip(0, 0, 0, 0);
+    date = day;
+    save();
+    return true;
   }
 
   void store(SharedPreferences.Editor e, String k, Trip t) {

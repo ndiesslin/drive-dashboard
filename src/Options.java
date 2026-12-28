@@ -71,7 +71,7 @@ final class Options {
         .putBoolean("followSystem", false)
         .putBoolean("auto", false)
         .apply();
-    home.layout();
+    home.themeChanged();
   }
 
   String time(int m) {
@@ -95,7 +95,7 @@ final class Options {
                     .putBoolean("followSystem", false)
                     .putBoolean("auto", true)
                     .apply();
-                home.layout();
+                home.themeChanged();
               }
             },
             m / 60,
@@ -126,7 +126,7 @@ final class Options {
               else if (i == 2) chooseTime(true, 0);
               else if (i == 3) {
                 p.edit().putBoolean("followDimmer", false).putBoolean("followSystem", true).apply();
-                home.layout();
+                home.themeChanged();
                 home.toast("Follows Android night mode when available");
               } else {
                 p.edit()
@@ -135,7 +135,7 @@ final class Options {
                     .putBoolean("followSystem", false)
                     .putBoolean("auto", false)
                     .apply();
-                home.layout();
+                home.themeChanged();
               }
             })
         .show();
@@ -212,7 +212,7 @@ final class Options {
                   .putInt("lightsOff", off)
                   .putInt("lightsOn", on)
                   .apply();
-              home.layout();
+              home.themeChanged();
             })
         .show();
   }
@@ -394,28 +394,46 @@ final class Options {
   }
 
   private List<Entry> drawerCache;
-  private int revision;
+  // One owner from the initial tap through loading, display and dismissal.
+  private AlertDialog drawerWindow;
+  private GridView drawerGrid;
+
+  private boolean canDisplay() {
+    return home.live && !home.isFinishing() && !home.isDestroyed();
+  }
 
   void invalidateApps() {
     drawerCache = null;
-    revision++;
+    AlertDialog previous = drawerWindow;
+    drawerWindow = null;
+    drawerGrid = null;
+    if (previous != null && !home.isDestroyed() && previous.isShowing()) previous.dismiss();
+  }
+
+  void refreshDrawerTheme() {
+    if (drawerGrid == null) return;
+    drawerGrid.setBackgroundColor(home.bg);
+    drawerGrid.invalidateViews();
   }
 
   void drawer(int slot) {
+    if (!canDisplay() || drawerWindow != null) return;
     if (drawerCache != null) {
       displayDrawer(slot, drawerCache);
       return;
     }
-    int start = revision;
     PackageManager pm = home.getPackageManager();
     AlertDialog loading = new AlertDialog.Builder(home).setMessage("Loading apps…").create();
+    drawerWindow = loading;
     Runnable wait =
         () -> {
-          if (home.live && !home.isDestroyed()) loading.show();
+          if (drawerWindow == loading && canDisplay()) loading.show();
         };
     home.h.postDelayed(wait, 180);
-    boolean[] cancelled = {false};
-    loading.setOnCancelListener(d -> cancelled[0] = true);
+    loading.setOnCancelListener(
+        d -> {
+          if (drawerWindow == loading) drawerWindow = null;
+        });
     new Thread(
             () -> {
               List<Entry> entries = new ArrayList<>();
@@ -437,9 +455,10 @@ final class Options {
               home.h.post(
                   () -> {
                     home.h.removeCallbacks(wait);
+                    if (drawerWindow != loading) return;
+                    drawerWindow = null;
+                    if (!canDisplay()) return;
                     if (loading.isShowing()) loading.dismiss();
-                    if (cancelled[0] || !home.live || home.isDestroyed() || start != revision)
-                      return;
                     if (entries.isEmpty()) {
                       home.toast("No apps available");
                       return;
@@ -462,6 +481,15 @@ final class Options {
             .setNegativeButton("Close", null)
             .create();
     GridView grid = new GridView(home);
+    drawerWindow = dialog;
+    drawerGrid = grid;
+    dialog.setOnDismissListener(
+        d -> {
+          if (drawerWindow == dialog) {
+            drawerWindow = null;
+            drawerGrid = null;
+          }
+        });
     grid.setNumColumns(4);
     grid.setBackgroundColor(home.bg);
     grid.setAdapter(
@@ -483,11 +511,13 @@ final class Options {
             TextView t = recycled == null ? new TextView(home) : (TextView) recycled;
             if (recycled == null) {
               t.setGravity(17);
-              t.setTextColor(home.fg);
               t.setMaxLines(2);
               t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-              home.plain(t);
               t.setLayoutParams(new AbsListView.LayoutParams(-1, home.unit * 5));
+            }
+            if (recycled == null || t.getCurrentTextColor() != home.fg) {
+              t.setTextColor(home.fg);
+              home.plain(t);
             }
             Entry app = list.get(i);
             t.setText(app.label);

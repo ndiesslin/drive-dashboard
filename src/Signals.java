@@ -60,6 +60,10 @@ final class Signals {
   private final MediaSessionManager.OnActiveSessionsChangedListener active = this::replace;
 
   private void replace(List<MediaController> fresh) {
+    replace(fresh, true);
+  }
+
+  private void replace(List<MediaController> fresh, boolean redraw) {
     if (!home.live) return;
     sessions = fresh;
     Set<MediaSession.Token> tokens = new HashSet<>();
@@ -86,7 +90,7 @@ final class Signals {
         it.remove();
       }
     }
-    render();
+    if (redraw) render();
   }
 
   List<MediaController> players() {
@@ -94,6 +98,10 @@ final class Signals {
   }
 
   void sync() {
+    sync(true);
+  }
+
+  private void sync(boolean redraw) {
     ComponentName listener = new ComponentName(home, Listener.class);
     if (!listening)
       try {
@@ -106,7 +114,7 @@ final class Signals {
       fresh = manager.getActiveSessions(listener);
     } catch (RuntimeException ignored) {
     }
-    replace(fresh);
+    replace(fresh, redraw);
   }
 
   private final BroadcastReceiver receiver =
@@ -165,7 +173,8 @@ final class Signals {
       observing = true;
     } catch (RuntimeException ignored) {
     }
-    sync();
+    // Home renders once after start(), with the current theme and fresh sessions.
+    sync(false);
   }
 
   void stop() {

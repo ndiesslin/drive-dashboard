@@ -51,15 +51,18 @@ final class SerialElm {
           device.createRfcommSocketToServiceRecord(
               UUID.fromString("00001101-0000-1000-8000-00805f9b34fb"));
       connection = socket;
-      if (stopped) {
-        socket.close();
-        throw new InterruptedIOException();
+      try {
+        if (stopped) throw new InterruptedIOException();
+        BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+        if (adapter != null) adapter.cancelDiscovery();
+        if (stopped) throw new InterruptedIOException();
+        socket.connect();
+        if (stopped) throw new InterruptedIOException();
+        return new ElmStream(socket.getInputStream(), socket.getOutputStream());
+      } catch (IOException | RuntimeException e) {
+        closeSocket();
+        throw e;
       }
-      BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
-      if (adapter != null) adapter.cancelDiscovery();
-      if (stopped) throw new InterruptedIOException();
-      socket.connect();
-      return new ElmStream(socket.getInputStream(), socket.getOutputStream());
     }
     ConnectivityManager cm = home.getSystemService(ConnectivityManager.class);
     IOException last = null;

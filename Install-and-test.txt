@@ -1,9 +1,9 @@
-DRIVE DASHBOARD 1.0 RC8
+DRIVE DASHBOARD 1.0 RC9
 Android 9 landscape • local.drive.dashboard
 
 Install while parked
 1. Note your factory Home app and how to reopen it. Keep it installed.
-2. Copy Drive-Dashboard-1.0-rc8.apk to USB, open it in the head unit file manager and choose Install or Update. Use the same signer to keep your pins. If Android asks, allow installation from that file manager and revoke it afterward. Do not bypass device-management restrictions.
+2. Copy Drive-Dashboard-1.0-rc9.apk to USB, open it in the head unit file manager and choose Install or Update. Use the same signer to keep your pins. If Android asks, allow installation from that file manager and revoke it afterward. Do not bypass device-management restrictions.
 3. Open Drive Dashboard from the app drawer. Choose Just once if a Home chooser appears. The dock works without location or notification access.
 4. Test the dial at a low speaker volume. Try one + and one −, drag along the ring, and tap VOL to mute. Confirm actual sound changes. Android's media stream can be independent of the factory amplifier or radio.
 5. Verify factory reverse camera, steering-wheel controls, radio and calls, then ignition sleep and wake before selecting a permanent default. Check the factory controls again after selecting Home.
@@ -25,9 +25,11 @@ Open Settings > Preferences > Device diagnostics > Export text. The report omits
 
 This is a release candidate for testing on the target device. Emulator results cannot verify proprietary radio, amplifier, CAN bus, camera, Bluetooth or ignition behavior.
 
-RC8 upgrade and checks (parked)
-• Install over RC7 to preserve your pins, preferences and trip totals. If Android offers only Uninstall, cancel and verify the app and signing key before continuing.
-• RC8 skips the launcher entry animation. Android’s system animation settings are unchanged.
+RC9 upgrade and checks (parked)
+• Install over RC8 to preserve your pins, preferences and trip totals. If Android offers only Uninstall, cancel and verify the app and signing key before continuing.
+• Tap Apps twice quickly. A single grid should open, and Back should close it. Leave the grid open during a day/night switch to check icon and label contrast. Leaving Home closes the grid.
+• Try the Maps and music shortcuts, then press Home after each one. Check the four names and the current media controls. With cached names, the app waits about 0.8 seconds before checking the pins in the background on startup. Taps still check availability immediately.
+• The launcher skips its entry animation. Android’s system animation settings are unchanged.
 • The first launch after upgrading may briefly show Pin while the launcher reads app names. On later launches, the four names are available immediately. Changing a pin, updating the app or changing language triggers a refresh. If you uninstall a pinned app, the slot shows Pin and can reconnect if that same launcher activity is reinstalled.
 • Verify the four pins, volume controls and Trip totals. RC7 moved trip totals to a separate local file and the launcher saves every 30 seconds while tracking. It also saves on reset, when the dashboard leaves the foreground and when recording stops. A sudden power loss can lose recent unsaved changes.
 • Confirm that the weather indicator updates while connected. A GPS fix up to 60 seconds old with accuracy within 2 km can now refresh weather. Speed and trips still require accuracy within 60 meters and a fix no older than five seconds.

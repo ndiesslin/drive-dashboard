@@ -207,6 +207,10 @@ public class Home extends Activity implements LocationListener {
   }
 
   void layout() {
+    layout(true);
+  }
+
+  private void layout(boolean verifyDock) {
     if (unit == 0) return;
     metric = flag("km");
     fg = options.day() ? Color.BLACK : Color.WHITE;
@@ -249,7 +253,8 @@ public class Home extends Activity implements LocationListener {
     panel(page);
     LinearLayout dock = row(base, 5.45f, false);
     dock.setPadding(unit, unit / 3, unit, unit / 2);
-    this.dock.build(dock);
+    this.dock.build(dock, verifyDock);
+    options.refreshDrawerTheme();
     icon(label(dock, "Apps", 1, 1.1f, () -> apps(-1)), "Apps");
   }
 
@@ -262,8 +267,9 @@ public class Home extends Activity implements LocationListener {
   }
 
   void icon(TextView t, int id) {
-    if (Integer.valueOf(id).equals(t.getTag())) return;
-    t.setTag(id);
+    long key = ((long) id << 32) | (fg & 0xffffffffL);
+    if (Long.valueOf(key).equals(t.getTag())) return;
+    t.setTag(key);
     Drawable d = getDrawable(id).mutate();
     int size = (int) (unit * 1.95f);
     d.setBounds(0, 0, size, size);
@@ -978,7 +984,11 @@ public class Home extends Activity implements LocationListener {
   }
 
   void themeChanged() {
-    if (live && unit > 0 && (fg == Color.BLACK) != options.day()) layout();
+    if (live && unit > 0 && needsThemeChange()) layout(false);
+  }
+
+  private boolean needsThemeChange() {
+    return (fg == Color.BLACK) != options.day();
   }
 
   void update() {
@@ -1075,13 +1085,15 @@ public class Home extends Activity implements LocationListener {
       return;
     }
     startDashboard();
-    themeChanged();
-    if (dial != null) {
+    if (needsThemeChange()) {
+      // A full layout also refreshes media, the dock and the trip timer.
+      layout();
+    } else if (dial != null) {
       update();
       dial.invalidate();
       dock.refresh(0);
+      scheduleTrip();
     }
-    scheduleTrip();
   }
 
   protected void onPause() {

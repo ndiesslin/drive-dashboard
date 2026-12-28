@@ -29,7 +29,8 @@ final class Dock {
     return home.p.getString("dockName" + slot, "");
   }
 
-  void build(LinearLayout row) {
+  void build(LinearLayout row, boolean verify) {
+    boolean missing = false;
     for (int i = 0; i < tiles.length; i++) {
       final int slot = i;
       TextView tile = home.label(row, "", 1, 1, () -> home.apps(slot));
@@ -42,9 +43,12 @@ final class Dock {
           });
       tiles[i] = tile;
       ComponentName c = home.pin(slot);
-      show(slot, c, cached(slot, identity(c)));
+      String label = cached(slot, identity(c));
+      if (c != null && label.isEmpty()) missing = true;
+      show(slot, c, label);
     }
-    refresh(0);
+    // Never delay a new pin. Cached titles are usable immediately and checked on tap.
+    if (verify || missing) refresh(missing ? 0 : 800);
   }
 
   private void show(int slot, ComponentName component, String label) {
