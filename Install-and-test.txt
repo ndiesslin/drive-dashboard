@@ -1,9 +1,9 @@
-DRIVE DASHBOARD 1.0 RC6
+DRIVE DASHBOARD 1.0 RC7
 Android 9 landscape • local.drive.dashboard
 
 Install while parked
 1. Note your factory Home app and how to reopen it. Keep it installed.
-2. Copy Drive-Dashboard-1.0-rc6.apk to USB, open it in the head unit file manager and choose Install or Update. Use the same signer to keep your pins. If Android asks, allow installation from that file manager and revoke it afterward. Do not bypass device-management restrictions.
+2. Copy Drive-Dashboard-1.0-rc7.apk to USB, open it in the head unit file manager and choose Install or Update. Use the same signer to keep your pins. If Android asks, allow installation from that file manager and revoke it afterward. Do not bypass device-management restrictions.
 3. Open Drive Dashboard from the app drawer. Choose Just once if a Home chooser appears. The dock works without location or notification access.
 4. Test the dial at a low speaker volume. Try one + and one −, drag along the ring, and tap VOL to mute. Confirm actual sound changes. Android's media stream can be independent of the factory amplifier or radio.
 5. Verify factory reverse camera, steering-wheel controls, radio and calls, then ignition sleep and wake before selecting a permanent default. Check the factory controls again after selecting Home.
@@ -13,7 +13,7 @@ Dashboard
 • Tap Pin to select an installed app. Hold any pinned tile to replace it or clear it. Apps opens the grid.
 • Tap the speed or Settings > GPS to enable location. Test outdoors. A dash means no recent usable speed reading. Speed is supplementary. Use the vehicle's instruments.
 • Tap Settings or swipe down from the top bar. Brightness applies to this app only. The light/dark button switches to manual mode. Settings > Preferences > Display mode lets you set two local times for automatic switching. The two times can span midnight.
-• Preferences also supports a right-hand layout, clock format, low memory mode, a preferred navigation app and a startup app. Low memory mode updates the dashboard every two seconds and refreshes weather hourly. Startup opens one selected app five seconds after Home starts on a new boot. Touch to cancel. This does not trigger on every wake.
+• Preferences also supports a right-hand layout, clock format, low memory mode, a preferred navigation app and a startup app. Low memory mode reduces OBD polling, updates trip totals every two seconds and refreshes weather hourly. Speed still responds to incoming GPS fixes. Startup opens one selected app five seconds after Home starts on a new boot. Touch to cancel. This does not trigger on every wake.
 • Settings > Media & route opens an Android permission screen. Notification access can expose all notifications. Enable only if comfortable. The launcher shows Android media-session data and navigation-category notification text. Allow notifications in your navigation app, start directions, then return Home. Arrows require recognized English directions. Some apps provide no summary, no distance or no media controls. Verify instructions in your navigation app. This is not a routing engine. No video plays on the dashboard.
 • Tap Weather to opt in. With a GPS fix, the app sends coordinates rounded to 0.1 degrees to Open-Meteo over HTTPS every 30 minutes while visible, or hourly in low memory mode. Tap for the forecast, refresh or disable. Disable clears the local cache. Weather data by Open-Meteo, https://open-meteo.com/ (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Conditions are summarized. Temperatures are rounded and converted for display.
 • Trip shows current and daily GPS totals. Reset clears only the current trip. The elapsed counter measures valid GPS intervals. Gaps over five seconds are excluded. Speeds averaging less than 1 m/s count as stopped. Version 0.2 did not distinguish moving and stopped time, so those fields only cover newer samples. Reset the current trip for a fresh comparison.
@@ -25,8 +25,15 @@ Open Settings > Preferences > Device diagnostics > Export text. The report omits
 
 This is a release candidate for testing on the target device. Emulator results cannot verify proprietary radio, amplifier, CAN bus, camera, Bluetooth or ignition behavior.
 
-RC2 hardware compatibility checks (parked)
-• Settings > Preferences > Volume control > Media steps. Try the minus button first while playing a local Android source quietly. Then drag the ring a short distance. This mode shows the Android media volume overlay. Direct media level remains the default. Neither mode can override fixed volume or reach an amplifier outside Android's media stream.
+RC7 upgrade and checks (parked)
+• Install over RC6 to preserve your pins, preferences and trip totals. If Android offers only Uninstall, cancel and verify the app and signing key before continuing.
+• Verify the four pins, volume controls and Trip totals. This release moves trip totals to a separate local file and saves every 30 seconds while tracking. It also saves on reset, when the dashboard leaves the foreground and when recording stops. A sudden power loss can lose recent unsaved changes.
+• Confirm that the weather indicator updates while connected. A GPS fix up to 60 seconds old with accuracy within 2 km can now refresh weather. Speed and trips still require accuracy within 60 meters and a fix no older than five seconds.
+• While using a podcast through Zlink, try Play and Pause. Confirm the track title and playback state change when the connected player reports them. Change volume with the physical buttons and check that the ring follows the Android media volume.
+• Use the headlight calibration steps below and confirm that switching your lights changes the theme. If the Android signal remains unchanged, use a schedule.
+
+Hardware compatibility checks (parked)
+• Settings > Preferences > Volume control > Media steps. Try the minus button first while playing a local Android source quietly. Then drag the ring a short distance. This mode shows the Android media volume overlay. Android active stream is the default on new installs. These modes may not reach a separate factory amplifier.
 • Settings > Preferences > Display mode > Follow Android. This tracks Android's day/night configuration, not screen brightness. The unit must expose headlight state through that configuration. The quick light/dark override switches to manual mode. Schedule remains available.
 • If needed, open Device diagnostics separately with lights on and off. Compare Android display signal and media volume against the physical controls. The report is a snapshot. Close and reopen it to refresh.
 

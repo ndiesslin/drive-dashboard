@@ -1,10 +1,16 @@
 # Drive Dashboard
 
-![Drive Dashboard emulator preview](docs/rc1/rc.png)
+![Drive Dashboard emulator preview](docs/rc7/dark.png)
 
 A landscape Android 9 home launcher built with Java, Android views and a canvas dial. Four shortcuts, navigation notification text, playback controls, trip counters and optional weather share one monochrome screen. There are no third-party app libraries, analytics or ads.
 
 See [installation and rollback](Install-and-test.txt) before replacing the factory Home app. This project targets Android 9 aftermarket head units. Android Auto projection and Android Automotive OS are outside its scope.
+
+## RC7
+
+The dashboard now listens for changes to media sessions, navigation, volume, brightness and Android night mode while visible. A fallback check runs every 15 seconds, or every 30 seconds in low memory mode. GPS fixes immediately update the speed display. The trip panel has its own update timer. See the [API 28 comparison](docs/rc7/performance.md).
+
+Weather accepts a recent fix within 2 km, while speed and trip calculations still require a fix within 60 meters. Weather responses are capped at 64 KiB. Aggregate trip counters migrate from the main preferences to a separate local file with double precision. Periodic saves move from 15 to 30 seconds to reduce writes. An abrupt power loss can lose recent changes.
 
 ## Build
 
@@ -19,7 +25,9 @@ bash build.sh
 unset STOREPASS
 ```
 
-The script runs tests, builds Dashboard.apk and verifies its signature against API 28. You must keep the same signer for in-place updates. A new key cannot update an APK signed with another key. The original signing material is excluded from Git. No developer credentials are needed to run the installed app.
+The script runs tests, generates resource IDs, optimizes with R8 and the manifest keep rules in keep.pro, builds Dashboard.apk and verifies its signature against API 28. You must keep the same signer for in-place updates. A new key cannot update an APK signed with another key. The original signing material is excluded from Git. No developer credentials are needed to run the installed app.
+
+Keep build/mapping.txt alongside the corresponding APK for crash reports. It is overwritten on the next optimized build. Use `SHRINK=0 bash build.sh` to compare a D8 release build. The test player is always built with D8.
 
 ## Tests
 

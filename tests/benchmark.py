@@ -27,7 +27,8 @@ print(shell(f"dumpsys package {pkg} | grep versionName"), flush=True)
 # Keep the fixture visible between launches so Android doesn't restart Home itself.
 shell(f"am force-stop {sample}; am start -W -n {sample}/.Sample --ez podcast true")
 subprocess.check_call(["adb", "emu", "geo", "fix", "-122.1", "37.4", "30", "8", "27.7"])
-assert "Success" in shell(f"cmd package compile -f -m speed {pkg}")
+if "Success" not in shell(f"cmd package compile -f -m speed {pkg}"):
+    raise RuntimeError("Could not precompile the launcher")
 times = []
 for i in range(10):
     result = shell(f"am start -W -n {sample}/.Sample >/dev/null; sleep .45; "
@@ -58,6 +59,11 @@ for i in range(3):
     report = shell("dumpsys meminfo " + pkg)
     point = dict(elapsed_s=round(finish-start, 2), main_thread_ms=round((c-a)/1e6, 2),
                  process_cpu_ticks=d-b, total_pss_kib=capture(r"TOTAL:\s+(\d+)", report))
+    # The TOTAL row lists PSS, private dirty, private clean and swap PSS.
+    totals = re.search(r"^\s*TOTAL\s+(\d+)\s+(\d+)\s+(\d+)", report, re.MULTILINE)
+    point["private_dirty_kib"] = int(totals.group(2))
+    point["private_clean_kib"] = int(totals.group(3))
+    point["apk_mapping_pss_kib"] = capture(r"\.apk mmap\s+(\d+)", report)
     for key, number in point.items():
         values.setdefault(key, []).append(number)
     print(point, flush=True)
