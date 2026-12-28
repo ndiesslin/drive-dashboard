@@ -1,9 +1,9 @@
-DRIVE DASHBOARD 1.0 RC3
+DRIVE DASHBOARD 1.0 RC4
 Android 9 landscape • local.drive.dashboard
 
 Install while parked
 1. Note your factory Home app and how to reopen it. Keep it installed.
-2. Copy Drive-Dashboard-1.0-rc3.apk to USB, open it in the head unit file manager and choose Install or Update. Use the same signer to keep your pins. If Android asks, allow installation from that file manager and revoke it afterward. Do not bypass device-management restrictions.
+2. Copy Drive-Dashboard-1.0-rc4.apk to USB, open it in the head unit file manager and choose Install or Update. Use the same signer to keep your pins. If Android asks, allow installation from that file manager and revoke it afterward. Do not bypass device-management restrictions.
 3. Open Drive Dashboard from the app drawer. Choose Just once if a Home chooser appears. The dock works without location or notification access.
 4. Test the dial at a low speaker volume. Try one + and one −, drag along the ring, and tap VOL to mute. Confirm actual sound changes. Android's media stream can be independent of the factory amplifier or radio.
 5. Verify factory reverse camera, steering-wheel controls, radio and calls, then ignition sleep and wake before selecting a permanent default. Check the factory controls again after selecting Home.
@@ -35,3 +35,6 @@ RC3 optional OBD-II engine RPM
 • Swipe right across the digits to return to speed. The outer ring stays dedicated to volume. The speedometer and GPS trip totals do not depend on the adapter.
 • The adapter address stays on this device until forgotten. It is excluded from backups. The app connects while RPM is visible, stops when paused or swiped back, and reconnects on re-entry. If a reading expires, a dash replaces it. To retry, swipe back to speed and return to RPM.
 • If scanning is unavailable, the factory Bluetooth application may not expose BLE to Android. If Unsupported appears, note the adapter model and name. Only text-based BLE adapters with supported service layouts are handled. Bluetooth Classic, Wi-Fi, USB and proprietary protocols are not supported.
+
+RC4 suggested pins
+First launch fills unassigned slots with installed navigation, music, phone and radio apps. If those are unavailable, the launcher tries Settings, Contacts, Files and Clock. These shortcuts do not change Android defaults. Hold any tile to change or clear it. Settings > Preferences > Restore suggested pins replaces all four shortcuts after confirmation. Older versions did not distinguish a cleared slot from an unassigned one. Clear it again once after upgrading if needed.

@@ -173,6 +173,7 @@ final class Options {
       "OBD-II tachometer",
       "Startup app · " + startName(),
       "Navigation app · " + appName("maps", "System"),
+      "Restore suggested pins",
       "Back up settings",
       "Restore settings",
       "Driver side · " + (home.flag("right") ? "right" : "left"),
@@ -205,25 +206,28 @@ final class Options {
                   home.apps(-3);
                   break;
                 case 6:
-                  Support.choose(home, Support.SAVE);
+                  DockDefaults.confirm(home);
                   break;
                 case 7:
-                  Support.choose(home, Support.LOAD);
+                  Support.choose(home, Support.SAVE);
                   break;
                 case 8:
-                  home.flip("right");
+                  Support.choose(home, Support.LOAD);
                   break;
                 case 9:
-                  home.flip("clock24");
+                  home.flip("right");
                   break;
                 case 10:
+                  home.flip("clock24");
+                  break;
+                case 11:
                   home.flip("lite");
                   home.toast(
                       home.flag("lite")
                           ? "Slower updates and hourly weather"
                           : "Standard refresh rates");
                   break;
-                case 11:
+                case 12:
                   home.start(new Intent(Settings.ACTION_SETTINGS));
                   break;
               }
@@ -348,7 +352,8 @@ final class Options {
           slot >= 0 ? "Clear slot" : slot == -2 ? "Disable" : "Use system",
           (d, i) -> {
             String key = slot >= 0 ? "pin" + slot : slot == -2 ? "startup" : "maps";
-            p.edit().remove(key).apply();
+            if (slot >= 0) p.edit().putString(key, "").apply();
+            else p.edit().remove(key).apply();
             home.layout();
           });
     dialog.setView(grid);

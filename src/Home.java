@@ -42,6 +42,7 @@ public class Home extends Activity implements LocationListener {
   public void onCreate(Bundle saved) {
     super.onCreate(saved);
     p = getSharedPreferences("dashboard", 0);
+    DockDefaults.initialize(this);
     tach = new Tachometer(this);
     forecast = new Weather(this);
     trips = Trips.get(this);
@@ -275,7 +276,7 @@ public class Home extends Activity implements LocationListener {
                 ? "apps"
                 : text.matches(".*(nav|map|waze|igo).*")
                     ? "maps"
-                    : text.contains("radio")
+                    : text.contains("radio") || text.equals("fm") || text.startsWith("dab")
                         ? "radio"
                         : text.matches(".*(music|spotify|audio|podcast).*")
                             ? "music"
@@ -283,7 +284,9 @@ public class Home extends Activity implements LocationListener {
                                 ? "phone"
                                 : text.matches(".*(video|youtube|vlc).*")
                                     ? "video"
-                                    : text.contains("settings") ? "settings" : "generic";
+                                    : text.contains("settings")
+                                        ? "settings"
+                                        : text.contains("files") ? "files" : "generic";
     Drawable d =
         getDrawable(getResources().getIdentifier(id, "drawable", getPackageName())).mutate();
     int size = (int) (unit * 1.95f);
