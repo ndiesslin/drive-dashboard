@@ -22,7 +22,7 @@ def service_active():
 
 def tap(label):
     for node in ui().iter("node"):
-        if node.get("text", "").startswith(label):
+        if node.get("text", "").casefold().startswith(label.casefold()):
             x, y, r, b = map(int, re.findall(r"\d+", node.get("bounds")))
             shell(f"input tap {(x+r)//2} {(y+b)//2}; sleep .65")
             return
