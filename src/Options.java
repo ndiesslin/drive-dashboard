@@ -248,39 +248,17 @@ final class Options {
     home.getWindow().setAttributes(lp);
   }
 
-  void volumeMode() {
-    Home.VolumeMode[] modes = Home.VolumeMode.values();
-    String[] labels = new String[modes.length];
-    for (int i = 0; i < modes.length; i++) labels[i] = modes[i].label;
-    new AlertDialog.Builder(home)
-        .setTitle("Volume control")
-        .setSingleChoiceItems(
-            labels,
-            home.volumeMode().ordinal(),
-            (dialog, i) -> {
-              p.edit().putString("volumeMode", modes[i].name()).apply();
-              dialog.dismiss();
-              if (home.audio.isVolumeFixed())
-                home.toast("Android reports fixed volume. Use the physical controls.");
-            })
-        .show();
-  }
-
   void menu() {
     String[] items = {
-      "Device diagnostics",
       "Display mode · "
           + (home.flag("followDimmer")
               ? "headlights"
               : home.flag("followSystem")
                   ? "Android · " + signal()
                   : home.flag("auto") ? "scheduled" : day() ? "light" : "dark"),
-      "Volume control · " + home.volumeMode().label,
       "Startup app · " + startName(),
       "Navigation app · " + appName("maps", "System"),
-      "Restore suggested pins",
-      "Back up settings",
-      "Restore settings",
+      GpsService.active ? "Stop background GPS" : "Background GPS",
       "Driver side · " + (home.flag("right") ? "right" : "left"),
       "Clock · " + (home.flag("clock24") ? "24 hour" : "12 hour"),
       "Low memory mode · " + (home.flag("lite") ? "on" : "off"),
@@ -293,40 +271,29 @@ final class Options {
             (d, i) -> {
               switch (i) {
                 case 0:
-                  Support.report(home);
-                  break;
-                case 1:
                   display();
                   break;
-                case 2:
-                  volumeMode();
-                  break;
-                case 3:
+                case 1:
                   home.apps(-2);
                   break;
-                case 4:
+                case 2:
                   home.apps(-3);
                   break;
-                case 5:
-                  DockDefaults.confirm(home);
+                case 3:
+                  home.toggleBackgroundGps();
                   break;
-                case 6:
-                  Support.choose(home, Support.SAVE);
-                  break;
-                case 7:
-                  Support.choose(home, Support.LOAD);
-                  break;
-                case 8:
+                case 4:
                   home.flip("right");
                   break;
-                case 9:
+                case 5:
                   home.flip("clock24");
                   break;
-                case 10:
+                case 6:
                   home.flip("lite");
-                  home.toast(home.flag("lite") ? "Slower trip updates" : "Standard refresh rates");
+                  home.toast(
+                      home.flag("lite") ? "Less frequent status checks" : "Standard status checks");
                   break;
-                case 11:
+                case 7:
                   home.start(new Intent(Settings.ACTION_SETTINGS));
                   break;
               }

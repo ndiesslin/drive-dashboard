@@ -37,17 +37,8 @@ public class Home extends Activity implements LocationListener {
   boolean live, tracking;
   MediaController player;
   final Playback playback = new Playback(this);
-  private Trips trips;
-
-  Trips trips() {
-    if (trips == null) trips = Trips.get(this);
-    return trips;
-  }
-
-  boolean daily;
-  TextView record;
   long fix;
-  float accuracy, speed = -1;
+  float speed = -1;
   static final int MUSIC = AudioManager.STREAM_MUSIC;
 
   public void onCreate(Bundle saved) {
@@ -55,8 +46,6 @@ public class Home extends Activity implements LocationListener {
     // Skip the entry animation for this launcher window only.
     if (saved == null) overridePendingTransition(0, 0);
     p = getSharedPreferences("dashboard", 0);
-    // Begin the asynchronous preferences load before the view hierarchy is created.
-    getSharedPreferences("trips", 0);
     // Discard the old adapter address and forecast cache on upgrade.
     if (p.contains("rpmDevice")
         || p.contains("obdTransport")
@@ -173,7 +162,6 @@ public class Home extends Activity implements LocationListener {
   }
 
   TextView eta, source;
-  TextView[] values = new TextView[6];
 
   private Drawable symbols;
 
@@ -251,9 +239,8 @@ public class Home extends Activity implements LocationListener {
     clock.setTextSize(0, unit * 1.25f);
     clock.setFormat12Hour(flag("clock24") ? "HH:mm" : "h:mm a");
     clock.setFormat24Hour(clock.getFormat12Hour());
-    add(top, clock, 2);
+    add(top, clock, 1);
     header(top, "sliders", "Settings", () -> panel(page == 1 ? 0 : 1));
-    header(top, "trip", "Trip", () -> panel(page == 2 ? 0 : 2));
     line(base);
     LinearLayout main = row(base, 21, false), left = row(main, 1, true);
     dial = new Dial();
@@ -324,11 +311,6 @@ public class Home extends Activity implements LocationListener {
     }
   }
 
-  protected void onActivityResult(int request, int result, Intent data) {
-    super.onActivityResult(request, result, data);
-    if (result == RESULT_OK && data != null) Support.complete(this, request, data.getData());
-  }
-
   void apps(int slot) {
     options.drawer(slot);
   }
@@ -381,7 +363,6 @@ public class Home extends Activity implements LocationListener {
     page = n;
     side.removeAllViews();
     route = song = play = null;
-    Arrays.fill(values, null);
     if (n == 1) {
       label(side, "Quick settings", .7f, 1.25f, null).setTypeface(Typeface.DEFAULT_BOLD);
       LinearLayout r = row(side, 1, false);
@@ -399,51 +380,6 @@ public class Home extends Activity implements LocationListener {
       r = row(side, 1, false);
       button(r, "Brightness", options::brightness);
       button(r, "Preferences", options::menu);
-    } else if (n == 2) {
-      LinearLayout tabs = row(side, 1.2f, false);
-      button(
-          tabs,
-          daily ? "Current trip" : "✓ Current trip",
-          () -> {
-            daily = false;
-            panel(2);
-          });
-      button(
-          tabs,
-          daily ? "✓ Today" : "Today",
-          () -> {
-            daily = true;
-            panel(2);
-          });
-      String[] titles = {"Distance", "Elapsed", "Average speed", "Top speed", "Moving", "Stopped"};
-      for (int i = 0; i < 6; i += 2) {
-        LinearLayout pair = row(side, 1.55f, false);
-        for (int j = i; j < i + 2; j++) {
-          LinearLayout cell = row(pair, 1, true);
-          line(cell);
-          label(cell, titles[j], 1, .94f, null);
-          values[j] = label(cell, "", 1.45f, 1.22f, null);
-          values[j].setTypeface(Typeface.DEFAULT_BOLD);
-        }
-      }
-
-      LinearLayout bar = row(side, 1.2f, false);
-      record = label(bar, "Background GPS", 1.6f, .96f, this::recordToggle);
-      if (!daily)
-        button(
-            bar,
-            "Reset trip",
-            () ->
-                new AlertDialog.Builder(this)
-                    .setMessage("Clear this trip?")
-                    .setPositiveButton(
-                        "Reset",
-                        (d, i) -> {
-                          trips().reset();
-                          update();
-                        })
-                    .setNegativeButton("Cancel", null)
-                    .show());
     } else {
       route =
           label(
@@ -531,7 +467,6 @@ public class Home extends Activity implements LocationListener {
     }
     if (n != 0) button(side, "Back to dashboard", () -> panel(0));
     update();
-    scheduleTrip();
   }
 
   void headline(TextView view, String title, String detail, float size) {
@@ -669,63 +604,16 @@ public class Home extends Activity implements LocationListener {
     }
   }
 
-  enum VolumeMode {
-    ACTIVE("Android active stream"),
-    MEDIA_STEPS("Media steps"),
-    DIRECT("Direct media level");
-
-    final String label;
-
-    VolumeMode(String label) {
-      this.label = label;
-    }
-  }
-
-  VolumeMode volumeMode() {
-    // RC5 tries Android's selected stream on upgrade, even for RC4 Media steps users.
-    String name = p.getString("volumeMode", VolumeMode.ACTIVE.name());
-    try {
-      return VolumeMode.valueOf(name);
-    } catch (IllegalArgumentException e) {
-      return VolumeMode.ACTIVE;
-    }
-  }
-
   void change(int delta) {
-    VolumeMode mode = volumeMode();
-    if (mode == VolumeMode.DIRECT) {
-      set(audio.getStreamVolume(MUSIC) + delta);
-      return;
-    }
     int direction = delta > 0 ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER;
     try {
-      if (mode == VolumeMode.ACTIVE) {
-        // Let Android route each step. Do not also write the media level.
-        // FLAG_SHOW_UI swallowed the first step on the API 28 emulator.
-        audio.adjustVolume(direction, 0);
-        // AudioService can apply the change after this method returns.
-        h.removeCallbacks(refreshVolume);
-        h.postDelayed(refreshVolume, 100);
-      } else if (audio.isVolumeFixed()) {
-        toast("Use the head unit volume controls");
-        return;
-      } else {
-        audio.adjustStreamVolume(MUSIC, direction, AudioManager.FLAG_SHOW_UI);
-      }
+      // Let Android route each step. Do not also write the media level.
+      // FLAG_SHOW_UI swallowed the first step on the API 28 emulator.
+      audio.adjustVolume(direction, 0);
+      // AudioService can apply the change after this method returns.
+      h.removeCallbacks(refreshVolume);
+      h.postDelayed(refreshVolume, 100);
     } catch (RuntimeException error) {
-      toast("Volume unavailable");
-    }
-    volume();
-  }
-
-  void set(int value) {
-    if (audio.isVolumeFixed()) {
-      toast("Use the head unit volume controls");
-      return;
-    }
-    try {
-      audio.setStreamVolume(MUSIC, Math.min(volMax, Math.max(0, value)), 0);
-    } catch (Exception e) {
       toast("Volume unavailable");
     }
     volume();
@@ -779,8 +667,6 @@ public class Home extends Activity implements LocationListener {
         ticks[at + 3] = y * 1.015f;
       }
     }
-
-    boolean steps;
 
     Dial() {
       super(Home.this);
@@ -836,13 +722,7 @@ public class Home extends Activity implements LocationListener {
         beginY = y;
         ring = radius > .7;
         angle = t;
-        VolumeMode mode = volumeMode();
-        steps = mode != VolumeMode.DIRECT;
-        value = steps ? 0 : audio.getStreamVolume(MUSIC);
-        if (ring && mode != VolumeMode.ACTIVE && audio.isVolumeFixed()) {
-          toast("Use the head unit volume controls");
-          return false;
-        }
+        value = 0;
       }
       if (e.getPointerCount() > 1 || e.getActionMasked() == MotionEvent.ACTION_CANCEL)
         cancelled = true;
@@ -868,16 +748,12 @@ public class Home extends Activity implements LocationListener {
         float delta = (float) Math.atan2(Math.sin(d), Math.cos(d));
         // Reject discontinuities when a finger skips across the center.
         if (Math.abs(delta) > 1.1f) return true;
-        if (steps) {
-          value += delta;
-          if (Math.abs(value) >= 0.18f) {
-            change(value > 0 ? 1 : -1);
-            value = 0;
-          }
-          return true;
+        value += delta;
+        if (Math.abs(value) >= 0.18f) {
+          change(value > 0 ? 1 : -1);
+          value = 0;
         }
-        value = Math.max(0, Math.min(volMax, value + delta * volMax / 4.712f));
-        if (Math.round(value) != shownVolume) set(Math.round(value));
+        return true;
       }
       return true;
     }
@@ -896,14 +772,19 @@ public class Home extends Activity implements LocationListener {
       try {
         gps.requestLocationUpdates("gps", 1000, 0, this);
         tracking = true;
+        // Only use a fresh, validated GPS fix when returning from a background session.
+        if (GpsService.active && gps.isProviderEnabled("gps")) {
+          Location last = gps.getLastKnownLocation("gps");
+          if (last != null) onLocationChanged(last);
+        }
       } catch (Exception e) {
         toast("No GPS provider");
       }
   }
 
-  void recordToggle() {
-    Intent i = new Intent(this, Recorder.class);
-    if (Recorder.active) {
+  void toggleBackgroundGps() {
+    Intent i = new Intent(this, GpsService.class);
+    if (GpsService.active) {
       stopService(i);
       return;
     }
@@ -912,18 +793,17 @@ public class Home extends Activity implements LocationListener {
       return;
     }
     new AlertDialog.Builder(this)
-        .setTitle("Record with other apps open?")
+        .setTitle("Keep GPS active in the background?")
         .setMessage(
-            "GPS stays active for up to 12 hours. Only totals are saved on this device. Stop from"
-                + " Trip or the notification. The dashboard always counts valid fixes while"
-                + " visible.")
+            "Keep GPS ready for up to 12 hours while using Zlink or other apps. No trips are saved."
+                + " Stop in Preferences or from the notification.")
         .setPositiveButton(
             "Start",
             (d, n) -> {
               try {
                 startForegroundService(i);
               } catch (Exception e) {
-                toast("Recording unavailable");
+                toast("Background GPS unavailable");
               }
             })
         .setNegativeButton("Cancel", null)
@@ -942,13 +822,11 @@ public class Home extends Activity implements LocationListener {
     long age = now() - stamp;
     if (!FixPolicy.accept(age, l.getAccuracy()) || stamp < fix) return;
     float previous = speed;
-    accuracy = l.getAccuracy();
     speed = l.hasSpeed() && Float.isFinite(l.getSpeed()) && l.getSpeed() >= 0 ? l.getSpeed() : -1;
     fix = stamp;
     h.removeCallbacks(expireSpeed);
     if (speed >= 0) h.postDelayed(expireSpeed, Math.max(0, FixPolicy.SPEED_MS - age));
     if (dial != null && convert(previous) != convert(speed)) dial.invalidate();
-    if (!Recorder.active) trips().record(l);
   }
 
   public void onStatusChanged(String s, int i, Bundle b) {}
@@ -958,7 +836,6 @@ public class Home extends Activity implements LocationListener {
   public void onProviderDisabled(String s) {
     h.removeCallbacks(expireSpeed);
     expireSpeed.run();
-    if (trips != null) trips.gap();
   }
 
   public void onConfigurationChanged(android.content.res.Configuration next) {
@@ -981,43 +858,6 @@ public class Home extends Activity implements LocationListener {
       navigation();
       media();
     }
-    tripChanged();
-  }
-
-  void tripChanged() {
-    if (page == 2) {
-      trips().rollover();
-      Trip t = daily ? trips.today : trips.current;
-      String u = metric ? " km/h" : " mph";
-      showText(
-          values[0],
-          String.format(
-              Locale.US, "%.1f %s", t.meters / (metric ? 1000 : 1609.344), metric ? "km" : "mi"));
-      showText(values[1], duration(t.seconds));
-      showText(values[2], convert((float) (t.meters / Math.max(1, t.seconds))) + u);
-      showText(values[3], convert(t.peak) + u);
-      showText(values[4], duration(t.seconds - t.stopped - (daily ? 0 : trips.unclassified)));
-      showText(values[5], duration(t.stopped));
-      showText(record, Recorder.active ? "Stop background GPS" : "Background GPS");
-    }
-  }
-
-  String duration(double s) {
-    int n = (int) Math.max(0, s);
-    return n >= 3600
-        ? String.format(Locale.US, "%dh %02dm", n / 3600, (n / 60) % 60)
-        : String.format(Locale.US, "%dm %02ds", n / 60, n % 60);
-  }
-
-  private final Runnable tripTick =
-      () -> {
-        tripChanged();
-        scheduleTrip();
-      };
-
-  private void scheduleTrip() {
-    h.removeCallbacks(tripTick);
-    if (live && page == 2) h.postDelayed(tripTick, flag("lite") ? 2000 : 1000);
   }
 
   // Occasional reconciliation for head units that drop broadcasts or session callbacks.
@@ -1042,7 +882,6 @@ public class Home extends Activity implements LocationListener {
       signals = new Signals(this);
       gps = getSystemService(LocationManager.class);
       volMax = Math.max(1, audio.getStreamMaxVolume(MUSIC));
-      DockDefaults.initialize(this);
     }
     hasGpsPermission = permitted();
     signals.start();
@@ -1063,13 +902,12 @@ public class Home extends Activity implements LocationListener {
     }
     startDashboard();
     if (needsThemeChange()) {
-      // A full layout also refreshes media, the dock and the trip timer.
+      // A full layout also refreshes media and the dock.
       layout();
     } else if (dial != null) {
       update();
       dial.invalidate();
       dock.refresh(0);
-      scheduleTrip();
     }
   }
 
@@ -1081,7 +919,6 @@ public class Home extends Activity implements LocationListener {
     started = false;
     dock.stop();
     options.invalidateApps();
-    h.removeCallbacks(tripTick);
     h.removeCallbacks(reconcile);
     h.removeCallbacks(expireSpeed);
     h.removeCallbacks(refreshVolume);
@@ -1091,8 +928,6 @@ public class Home extends Activity implements LocationListener {
       } catch (Exception ignored) {
       }
     tracking = false;
-    if (Recorder.active) trips().save();
-    else if (trips != null) trips.gap();
     speed = -1;
     player = null;
     super.onPause();

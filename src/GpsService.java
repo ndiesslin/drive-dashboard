@@ -6,10 +6,10 @@ import android.location.*;
 import android.os.*;
 import android.widget.Toast;
 
-/** One explicit recording session. Never starts at boot or after process death. */
-public final class Recorder extends Service implements LocationListener {
+/** Optional GPS keep-alive. Never starts at boot or after process death. */
+public final class GpsService extends Service implements LocationListener {
   static boolean active;
-  static final String CHANNEL = "trips";
+  static final String CHANNEL = "gps";
   private LocationManager manager;
   private final Handler timer = new Handler();
 
@@ -25,7 +25,7 @@ public final class Recorder extends Service implements LocationListener {
     if (active) return START_NOT_STICKY;
     NotificationManager nm = getSystemService(NotificationManager.class);
     nm.createNotificationChannel(
-        new NotificationChannel(CHANNEL, "Trip recording", NotificationManager.IMPORTANCE_LOW));
+        new NotificationChannel(CHANNEL, "Background GPS", NotificationManager.IMPORTANCE_LOW));
     PendingIntent back =
         PendingIntent.getActivity(
             this, 0, new Intent(this, Home.class), PendingIntent.FLAG_IMMUTABLE);
@@ -33,7 +33,7 @@ public final class Recorder extends Service implements LocationListener {
         PendingIntent.getService(
             this,
             1,
-            new Intent(this, Recorder.class).setAction("stop"),
+            new Intent(this, GpsService.class).setAction("stop"),
             PendingIntent.FLAG_IMMUTABLE);
     startForeground(
         11,
@@ -41,7 +41,7 @@ public final class Recorder extends Service implements LocationListener {
             .setOngoing(true)
             .setSmallIcon(android.R.drawable.ic_menu_mylocation)
             .setContentTitle("Drive Dashboard · GPS active")
-            .setContentText("Recording trip while other apps are open")
+            .setContentText("GPS ready for the speedometer")
             .setContentIntent(back)
             .addAction(
                 new Notification.Action.Builder(
@@ -69,7 +69,7 @@ public final class Recorder extends Service implements LocationListener {
   }
 
   public void onLocationChanged(Location l) {
-    if (active) Trips.get(this).record(l);
+    // Home reads the latest fix from Android on return. No app-side history.
   }
 
   public void onProviderDisabled(String s) {
@@ -88,7 +88,6 @@ public final class Recorder extends Service implements LocationListener {
         manager.removeUpdates(this);
       } catch (RuntimeException ignored) {
       }
-    Trips.get(this).gap();
     stopForeground(true);
     super.onDestroy();
   }

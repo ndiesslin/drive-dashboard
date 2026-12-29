@@ -17,16 +17,13 @@ final class Icons {
   private static final int RIGHT = 10;
   private static final int SETTINGS = 11;
   private static final int SLIDERS = 12;
-  private static final int TRIP = 13;
-  private static final int VIDEO = 14;
-  private static final int WAZE = 15;
+  private static final int VIDEO = 13;
+  private static final int WAZE = 14;
 
   static int symbol(String id) {
     switch (id) {
       case "sliders":
         return SLIDERS;
-      case "trip":
-        return TRIP;
       case "exitright":
         return EXITRIGHT;
       case "right":

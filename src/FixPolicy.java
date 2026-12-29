@@ -1,6 +1,6 @@
 package local.drive.dashboard;
 
-/** Speed and trips use the same GPS freshness and accuracy thresholds. */
+/** GPS freshness and accuracy thresholds for the speed display. */
 final class FixPolicy {
   static final int SPEED_MS = 5000;
 

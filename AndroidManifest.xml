@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.drive.dashboard" android:versionCode="19" android:versionName="1.0-rc10">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.drive.dashboard" android:versionCode="20" android:versionName="1.0-rc11">
  <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="28"/>
  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
  <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
@@ -9,7 +9,7 @@
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
   </activity>
-  <service android:name=".Recorder" android:exported="false"/>
+  <service android:name=".GpsService" android:exported="false"/>
   <service android:name=".Listener" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="true">
    <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
   </service>

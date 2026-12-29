@@ -2,15 +2,22 @@
 import re
 import xml.etree.ElementTree as ET
 from visible_start import adb, pkg, shell
+from ui_dump import hierarchy
 
 
 def ui():
-    for _ in range(3):
-        xml = shell('file=/sdcard/gps-$$.xml; uiautomator dump "$file" >/dev/null && cat "$file"')
-        if xml.startswith("<"):
-            assert not any(term in xml for term in ("Weather", "OBD-II", "RPM"))
-            return ET.fromstring(xml)
-    raise AssertionError("Dashboard UI unavailable")
+    root = ET.fromstring(hierarchy())
+    for node in root.iter("node"):
+        assert node.get("text") not in (
+            "Weather", "OBD-II", "RPM", "Trip", "Device diagnostics", "Restore suggested pins",
+            "Back up settings", "Restore settings", "Volume control",
+        )
+        assert not node.get("text", "").startswith("Volume control ·")
+    return root
+
+
+def service_active():
+    return ".GpsService" in shell(f"dumpsys activity services {pkg}")
 
 
 def tap(label):
@@ -59,7 +66,25 @@ tap("Preferences")
 tap("Startup app")
 assert ui().find(".//node[@text='Open after boot']") is not None
 shell("input keyevent 4; sleep .6; input keyevent 3; sleep .6")
-tap("Trip")
-assert ui().find(".//node[@text='Distance']") is not None
-shell("input keyevent 3")
-print("Permissions, dashboard, settings and trip panel passed")
+assert not service_active(), "GPS must be opt-in"
+shell("input tap 760 35; sleep .6")
+tap("Preferences")
+tap("Background GPS")
+tap("Start")
+assert service_active()
+# Put another app in front, change speed, then return to the dial.
+shell("am start -W -a android.settings.SETTINGS >/dev/null; sleep 1")
+assert "com.android.settings" in shell("dumpsys window | grep mCurrentFocus")
+assert service_active()
+assert pkg in shell("dumpsys location | grep 'gps.*local.drive.dashboard'")
+adb("emu", "geo", "fix", "-122.1", "37.4", "30", "8", "0")
+shell("sleep 2; input keyevent 3; sleep 1.5")
+assert dial() == stopped, "Speed failed to update after returning Home"
+assert drive("27.7") == moving
+shell("input tap 760 35; sleep .6")
+tap("Preferences")
+tap("Stop background GPS")
+assert not service_active()
+shell("input keyevent 3; sleep 1")
+assert drive("0") == stopped, "Foreground speed should continue after stopping background GPS"
+print("Preferences, optional GPS session, return to Home and stop passed")

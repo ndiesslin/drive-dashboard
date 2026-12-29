@@ -3,6 +3,7 @@ import os
 import statistics
 import subprocess
 import time
+from ui_dump import hierarchy
 
 
 def adb(*args):
@@ -45,7 +46,7 @@ sample = "local.sample.drive"
 if __name__ == "__main__":
     shell(f"am force-stop {sample}; "
           "input keyevent 3; sleep 2")
-    ui = shell("uiautomator dump /sdcard/visible.xml >/dev/null && cat /sdcard/visible.xml")
+    ui = hierarchy()
     assert all(label in ui for label in ("Maps", "Play Music", "Open navigation", "Apps"))
     reference = regions()
     timings = []

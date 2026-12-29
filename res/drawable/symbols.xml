@@ -118,17 +118,8 @@
         </vector>
     </item>
 
-    <!-- TRIP -->
-    <item android:minLevel="13" android:maxLevel="13">
-        <vector android:width="28dp" android:height="28dp" android:viewportWidth="24" android:viewportHeight="24">
-            <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
-                android:strokeLineCap="round" android:strokeLineJoin="round"
-                android:pathData="M8 18h9a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h9 M8 18a3 3 0 1 0-6 0 3 3 0 1 0 6 0 M22 6a3 3 0 1 0-6 0 3 3 0 1 0 6 0"/>
-        </vector>
-    </item>
-
     <!-- VIDEO -->
-    <item android:minLevel="14" android:maxLevel="14">
+    <item android:minLevel="13" android:maxLevel="13">
         <vector android:width="28dp" android:height="28dp" android:viewportWidth="24" android:viewportHeight="24">
             <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
                 android:strokeLineCap="round" android:strokeLineJoin="round"
@@ -137,7 +128,7 @@
     </item>
 
     <!-- WAZE -->
-    <item android:minLevel="15" android:maxLevel="15">
+    <item android:minLevel="14" android:maxLevel="14">
         <vector android:width="28dp" android:height="28dp" android:viewportWidth="24" android:viewportHeight="24">
             <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
                 android:strokeLineCap="round" android:strokeLineJoin="round"

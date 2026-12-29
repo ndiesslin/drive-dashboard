@@ -132,7 +132,6 @@ final class Signals {
             case Intent.ACTION_TIME_TICK:
             case Intent.ACTION_TIME_CHANGED:
             case Intent.ACTION_TIMEZONE_CHANGED:
-              if (!Intent.ACTION_TIME_TICK.equals(action)) home.trips().timeChanged();
               if (home.flag("auto")) home.themeChanged();
               break;
             default:

@@ -1,11 +1,12 @@
-"""Check drawer lifecycle and live retinting on a disposable API 28 emulator with default pins."""
+"""Check drawer lifecycle and live retinting on a disposable API 28 emulator."""
 import re
 import xml.etree.ElementTree as ET
 from visible_start import adb, pkg, shell
+from ui_dump import hierarchy
 
 
 def screen():
-    return ET.fromstring(shell("uiautomator dump /sdcard/drawer.xml >/dev/null && cat /sdcard/drawer.xml"))
+    return ET.fromstring(hierarchy())
 
 
 def bounds(node):

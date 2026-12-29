@@ -3,6 +3,7 @@ import os
 import re
 import subprocess
 import xml.etree.ElementTree as ET
+from ui_dump import hierarchy
 
 
 def shell(cmd):
@@ -10,7 +11,7 @@ def shell(cmd):
 
 
 def find(label):
-    xml = shell("uiautomator dump /sdcard/dock.xml >/dev/null && cat /sdcard/dock.xml")
+    xml = hierarchy()
     for node in ET.fromstring(xml).iter("node"):
         if node.get("text", "").lower() == label.lower():
             l, t, r, b = map(int, re.findall(r"\d+", node.get("bounds")))
@@ -46,6 +47,10 @@ if not (os.getenv("ANDROID_SERIAL", "").startswith("emulator-")
     raise SystemExit("Use the disposable API 28 emulator")
 
 shell("input keyevent 3; sleep 1")
+# Fresh RC11 has four unassigned slots. An upgrade can retain the RC10 dock.
+if hierarchy().count('text="Pin"') == 4:
+    tap("Pin")
+    tap("Maps")
 check("Maps")
 replace("Clock")
 check("Clock")

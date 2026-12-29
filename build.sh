@@ -19,7 +19,7 @@ if [ -f keep.pro ] && [ "${SHRINK:-1}" = 1 ]; then
 else
   "$T/d8" --release --min-api 28 --lib "$J" --output "$D" "$D/code.jar"
 fi
-(cd "$D"; zip -q base.apk classes.dex)
+(cd "$D"; zip -q -9 base.apk classes.dex)
 "$T/zipalign" -f 4 "$D/base.apk" "$D/aligned.apk"
-"$T/apksigner" sign --ks "$KEYSTORE" --ks-pass env:STOREPASS --out Dashboard.apk "$D/aligned.apk"
+"$T/apksigner" sign --v1-signing-enabled false --ks "$KEYSTORE" --ks-pass env:STOREPASS --out Dashboard.apk "$D/aligned.apk"
 "$T/apksigner" verify --min-sdk-version 28 --max-sdk-version 28 --verbose Dashboard.apk

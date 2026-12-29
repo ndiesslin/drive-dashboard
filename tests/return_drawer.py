@@ -4,10 +4,11 @@ import json
 import re
 import time
 from visible_start import matches, pkg, regions, sample, shell
+from ui_dump import hierarchy
 
 
 def ui():
-    return shell("uiautomator dump /sdcard/return.xml >/dev/null && cat /sdcard/return.xml")
+    return hierarchy()
 
 
 def memory():

@@ -5,6 +5,7 @@ import os
 import re
 import statistics
 import subprocess
+from ui_dump import hierarchy
 
 
 def shell(cmd):
@@ -49,8 +50,8 @@ if args.launch_only:
     print(shell("dumpsys meminfo " + pkg + " | grep -E 'TOTAL:|apk mmap'"), flush=True)
     shell("am force-stop " + sample)
     raise SystemExit(0)
-shell("sleep 4; uiautomator dump /sdcard/bench.xml")
-ui = shell("cat /sdcard/bench.xml")
+shell("sleep 4")
+ui = hierarchy()
 assert all(label in ui for label in ("The Morning Drive", "Lake Ave", "NOW PLAYING")), ui[:300]
 pid = int(shell("pidof " + pkg))
 
