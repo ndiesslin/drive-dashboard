@@ -1,9 +1,9 @@
-DRIVE DASHBOARD 1.0 RC9
+DRIVE DASHBOARD 1.0 RC10
 Android 9 landscape • local.drive.dashboard
 
 Install while parked
 1. Note your factory Home app and how to reopen it. Keep it installed.
-2. Copy Drive-Dashboard-1.0-rc9.apk to USB, open it in the head unit file manager and choose Install or Update. Use the same signer to keep your pins. If Android asks, allow installation from that file manager and revoke it afterward. Do not bypass device-management restrictions.
+2. Copy Drive-Dashboard-1.0-rc10.apk to USB, open it in the head unit file manager and choose Install or Update. Use the same signer to keep your pins. If Android asks, allow installation from that file manager and revoke it afterward. Do not bypass device-management restrictions.
 3. Open Drive Dashboard from the app drawer. Choose Just once if a Home chooser appears. The dock works without location or notification access.
 4. Test the dial at a low speaker volume. Try one + and one −, drag along the ring, and tap VOL to mute. Confirm actual sound changes. Android's media stream can be independent of the factory amplifier or radio.
 5. Verify factory reverse camera, steering-wheel controls, radio and calls, then ignition sleep and wake before selecting a permanent default. Check the factory controls again after selecting Home.
@@ -13,26 +13,27 @@ Dashboard
 • Tap Pin to select an installed app. Hold any pinned tile to replace it or clear it. Apps opens the grid.
 • Tap the speed or Settings > GPS to enable location. Test outdoors. A dash means no recent usable speed reading. Speed is supplementary. Use the vehicle's instruments.
 • Tap Settings or swipe down from the top bar. Brightness applies to this app only. The light/dark button switches to manual mode. Settings > Preferences > Display mode lets you set two local times for automatic switching. The two times can span midnight.
-• Preferences also supports a right-hand layout, clock format, low memory mode, a preferred navigation app and a startup app. Low memory mode reduces OBD polling, updates trip totals every two seconds and refreshes weather hourly. Speed still responds to incoming GPS fixes. Startup opens one selected app five seconds after Home starts on a new boot. Touch to cancel. This does not trigger on every wake.
+• Preferences also supports a right-hand layout, clock format, low memory mode, a preferred navigation app and a startup app. Low memory mode updates the trip panel every two seconds and checks media and volume every 30 seconds between Android events. Speed still responds to incoming GPS fixes. Startup opens one selected app five seconds after Home starts on a new boot. Touch to cancel. This does not trigger on every wake.
 • Settings > Media & route opens an Android permission screen. Notification access can expose all notifications. Enable only if comfortable. The launcher shows Android media-session data and navigation-category notification text. Allow notifications in your navigation app, start directions, then return Home. Arrows require recognized English directions. Some apps provide no summary, no distance or no media controls. Verify instructions in your navigation app. This is not a routing engine. No video plays on the dashboard.
-• Tap Weather to opt in. With a GPS fix, the app sends coordinates rounded to 0.1 degrees to Open-Meteo over HTTPS every 30 minutes while visible, or hourly in low memory mode. Tap for the forecast, refresh or disable. Disable clears the local cache. Weather data by Open-Meteo, https://open-meteo.com/ (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Conditions are summarized. Temperatures are rounded and converted for display.
 • Trip shows current and daily GPS totals. Reset clears only the current trip. The elapsed counter measures valid GPS intervals. Gaps over five seconds are excluded. Speeds averaging less than 1 m/s count as stopped. Version 0.2 did not distinguish moving and stopped time, so those fields only cover newer samples. Reset the current trip for a fresh comparison.
 • Trip > Background GPS > Start keeps counting while another app is in front. Stop via Trip or the ongoing notification. It can use battery. Stop before leaving the vehicle. This session does not restart on boot. Only totals are retained, no route history.
-• Settings > Preferences > Back up settings exports your four dock pins, units, clock, theme, display schedule, side and low-memory preferences. Restore accepts a matching JSON file and asks for confirmation. Unavailable apps leave empty slots. Permissions, weather, startup, navigation target, brightness and trip history stay on the device.
+• Settings > Preferences > Back up settings exports your four dock pins, units, clock, theme, display schedule, side and low-memory preferences. Restore accepts a matching JSON file and asks for confirmation. Unavailable apps leave empty slots. Permissions, startup, navigation target, brightness and trip history stay on the device.
 
 For hardware-specific problems
 Open Settings > Preferences > Device diagnostics > Export text. The report omits coordinates, app lists, notifications and media titles. Review it before sharing. Include the head-unit make and model, audio source, what you tapped and what happened. If the file picker is absent, take a photo of the diagnostics panel while parked.
 
 This is a release candidate for testing on the target device. Emulator results cannot verify proprietary radio, amplifier, CAN bus, camera, Bluetooth or ignition behavior.
 
-RC9 upgrade and checks (parked)
-• Install over RC8 to preserve your pins, preferences and trip totals. If Android offers only Uninstall, cancel and verify the app and signing key before continuing.
+RC10 upgrade and checks (parked)
+• Install over RC9 to preserve your pins, preferences and trip totals. If Android offers only Uninstall, cancel and verify the app and signing key before continuing.
+• RC10 removes weather, OBD-II speed and the RPM page. The launcher clears its saved adapter details and forecast cache. Existing Android Bluetooth pairings and Wi-Fi settings are unaffected.
+• Check the clock above the speed dial. A swipe across the digits leaves the speed visible. The volume ring works as before.
 • Tap Apps twice quickly. A single grid should open, and Back should close it. Leave the grid open during a day/night switch to check icon and label contrast. Leaving Home closes the grid.
 • Try the Maps and music shortcuts, then press Home after each one. Check the four names and the current media controls. With cached names, the app waits about 0.8 seconds before checking the pins in the background on startup. Taps still check availability immediately.
 • The launcher skips its entry animation. Android’s system animation settings are unchanged.
 • The first launch after upgrading may briefly show Pin while the launcher reads app names. On later launches, the four names are available immediately. Changing a pin, updating the app or changing language triggers a refresh. If you uninstall a pinned app, the slot shows Pin and can reconnect if that same launcher activity is reinstalled.
 • Verify the four pins, volume controls and Trip totals. RC7 moved trip totals to a separate local file and the launcher saves every 30 seconds while tracking. It also saves on reset, when the dashboard leaves the foreground and when recording stops. A sudden power loss can lose recent unsaved changes.
-• Confirm that the weather indicator updates while connected. A GPS fix up to 60 seconds old with accuracy within 2 km can now refresh weather. Speed and trips still require accuracy within 60 meters and a fix no older than five seconds.
+• Speed and trip readings require a GPS fix within 60 meters and no older than five seconds. Losing GPS clears the speed display. The launcher can show zero when stationary.
 • While using a podcast through Zlink, try Play and Pause. Confirm the track title and playback state change when the connected player reports them. Change volume with the physical buttons and check that the ring follows the Android media volume.
 • Use the headlight calibration steps below and confirm that switching your lights changes the theme. If the Android signal remains unchanged, use a schedule.
 
@@ -41,26 +42,17 @@ Hardware compatibility checks (parked)
 • Settings > Preferences > Display mode > Follow Android. This tracks Android's day/night configuration, not screen brightness. The unit must expose headlight state through that configuration. The quick light/dark override switches to manual mode. Schedule remains available.
 • If needed, open Device diagnostics separately with lights on and off. Compare Android display signal and media volume against the physical controls. The report is a snapshot. Close and reopen it to refresh.
 
-RC6 vehicle speed and RPM
-• While parked, close any other OBD apps. Swipe left across the center digits to see RPM. Tap RPM for setup or open Settings > Preferences > OBD-II speed & RPM. Swipe right to return to speed. The ring still controls volume.
-• Bluetooth Classic adapters such as the VP11 must first be paired in Android Bluetooth settings. For a VP11 look for OBDII and use PIN 1234. Choose Bluetooth Classic and select your paired adapter. Some head units hide paired devices from Android apps.
-• For Bluetooth LE choose scan, allow location, enable GPS and select your own adapter. For Wi-Fi join the adapter network in Android, then enter its private IPv4 address and TCP port. This may interfere with a hotspot or wireless phone projection.
-• Only compatible ELM327 text adapters are supported. The dashboard requests vehicle speed and engine RPM only. Each vehicle must support the requested readings. Select only your own adapter. Its address stays on the unit until forgotten.
-• With an adapter selected, fresh OBD speed takes priority. When the adapter disconnects, reports no speed, or a speed reading expires after two seconds, the dial uses recent GPS. Zero is valid. The source appears below the digits. Trip totals still use GPS. Tap Speed in OBD settings to switch to GPS only. In that mode the adapter connects only on the RPM screen. All OBD polling stops when the dashboard pauses.
-• Reconnect manually from the OBD menu if needed. Forget adapter removes the saved connection.
-
-RC6 headlight setup
+Headlight setup
 • While parked open Settings > Preferences > Display mode > Headlights · calibrate. Switch lights off, wait for the display to settle, tap Record off, then switch them on, wait, and tap Record on. Confirm Use signal if the result makes sense. Check the theme with lights off and on again.
 • Android night mode takes priority during calibration. If only Android brightness changes, the launcher can infer the theme from those two values. Other brightness adjustments may then change themes too. If neither signal changes, use Schedule. The quick Light/Dark button switches to manual. Brightness calibration stays on this device and is disabled by restoring settings.
 
-RC6 podcast controls and weather
+Podcast controls
 • While playing Apple Podcasts through Zlink, hold either media arrow, select Phone / Zlink and match the two labels to the skip times on your phone. The arrows still send previous and next. Your phone decides how far to skip. Tap the separate Play or Pause key or hold Play to send a single toggle. Availability depends on what the bridge accepts.
 • Hold an arrow and choose Automatic to restore the standard controls. Compatible Android podcast players can seek by time. Selections apply per player, with a separate setting when Android reports no session.
-• Enable Weather and allow GPS. The Android head unit needs internet through a hotspot, Wi-Fi or onboard data. Tap the weather text to troubleshoot or refresh.
 
-RC4 suggested pins
+Suggested pins
 First launch fills unassigned slots with installed navigation, music, phone and radio apps. If those are unavailable, the launcher tries Settings, Contacts, Files and Clock. These shortcuts do not change Android defaults. Hold any tile to change or clear it. Settings > Preferences > Restore suggested pins replaces all four shortcuts after confirmation. Older versions did not distinguish a cleared slot from an unassigned one. Clear it again once after upgrading if needed.
 
-RC5 Android active stream volume
+Android active stream volume
 On the first upgrade from RC4 or earlier, the wheel and +/− use Android active stream. To change it, go to Settings > Preferences > Volume control. Direct media level and Media steps remain available.
 While parked and not on a call, play a quiet track in an Android app. Try one minus, one plus and a short drag in each direction. This mode deliberately skips the Android volume popup. Android chooses the stream, which can include a call. The dashboard VOL readout and mute control still refer to media. The factory radio or amplifier may be separate. If Android reports fixed volume, use the physical controls. Report whether VOL changes and whether the sound changes for each source.

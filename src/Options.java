@@ -276,7 +276,6 @@ final class Options {
                   ? "Android · " + signal()
                   : home.flag("auto") ? "scheduled" : day() ? "light" : "dark"),
       "Volume control · " + home.volumeMode().label,
-      "OBD-II speed & RPM",
       "Startup app · " + startName(),
       "Navigation app · " + appName("maps", "System"),
       "Restore suggested pins",
@@ -303,37 +302,31 @@ final class Options {
                   volumeMode();
                   break;
                 case 3:
-                  home.tach.settings();
-                  break;
-                case 4:
                   home.apps(-2);
                   break;
-                case 5:
+                case 4:
                   home.apps(-3);
                   break;
-                case 6:
+                case 5:
                   DockDefaults.confirm(home);
                   break;
-                case 7:
+                case 6:
                   Support.choose(home, Support.SAVE);
                   break;
-                case 8:
+                case 7:
                   Support.choose(home, Support.LOAD);
                   break;
-                case 9:
+                case 8:
                   home.flip("right");
                   break;
-                case 10:
+                case 9:
                   home.flip("clock24");
                   break;
-                case 11:
+                case 10:
                   home.flip("lite");
-                  home.toast(
-                      home.flag("lite")
-                          ? "Slower updates and hourly weather"
-                          : "Standard refresh rates");
+                  home.toast(home.flag("lite") ? "Slower trip updates" : "Standard refresh rates");
                   break;
-                case 12:
+                case 11:
                   home.start(new Intent(Settings.ACTION_SETTINGS));
                   break;
               }

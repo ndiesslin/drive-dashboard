@@ -6,6 +6,17 @@ case "${ANDROID_SERIAL:-}" in emulator-[0-9]*) ;; *) echo "Set ANDROID_SERIAL to
 [ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ]
 [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 28 ]
 adb shell wm size | grep '1024x600'
+# UIAutomator can return success with no root while a window is changing.
+dump_dashboard() {
+  for attempt in 1 2 3; do
+    if adb shell 'file=/sdcard/dashboard-test.xml; : > "$file"; uiautomator dump "$file" && grep -q "</hierarchy>" "$file"'; then
+      return 0
+    fi
+    sleep .5
+  done
+  return 1
+}
+
 DIR=$(mktemp -d)
 trap 'rm -rf -- "$DIR"' EXIT
 cp -R tests/fixture "$DIR/sample"
@@ -24,12 +35,12 @@ adb shell input keyevent 3
 adb emu geo fix -122.1 37.4 30 8 27.7
 sleep 4
 adb shell dumpsys window | grep 'mCurrentFocus.*local.drive.dashboard'
-adb shell uiautomator dump /sdcard/dashboard-test.xml
+dump_dashboard
 adb shell cat /sdcard/dashboard-test.xml | grep -q 'Westbound'
 adb shell cat /sdcard/dashboard-test.xml | grep -q 'Lake Ave'
 adb shell input tap 760 428
 sleep 2
-adb shell uiautomator dump /sdcard/dashboard-test.xml
+dump_dashboard
 adb shell cat /sdcard/dashboard-test.xml | grep -q 'PAUSED'
 adb shell input tap 760 428
 adb shell dumpsys meminfo local.drive.dashboard | grep 'TOTAL:'
@@ -65,7 +76,7 @@ adb shell input keyevent 3
 sleep 2
 adb shell input tap 760 428
 sleep 2
-adb shell uiautomator dump /sdcard/dashboard-test.xml
+dump_dashboard
 for label in PAUSED '−15s' '+30s'; do
     adb shell cat /sdcard/dashboard-test.xml | grep -q "$label"
 done

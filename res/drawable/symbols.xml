@@ -1,0 +1,147 @@
+<level-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Levels are the symbol constants in Icons.java. -->
+
+    <!-- APPS -->
+    <item android:minLevel="0" android:maxLevel="0">
+        <vector android:width="28dp" android:height="28dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
+                android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z"/>
+        </vector>
+    </item>
+
+    <!-- EXITRIGHT -->
+    <item android:minLevel="1" android:maxLevel="1">
+        <vector android:width="28dp" android:height="28dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
+                android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M5 21V15Q5 12 7 10L16 2M8 2H16V10"/>
+        </vector>
+    </item>
+
+    <!-- FILES -->
+    <item android:minLevel="2" android:maxLevel="2">
+        <vector android:width="28dp" android:height="28dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
+                android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M2 5H10L12 8H22V20H2Z"/>
+        </vector>
+    </item>
+
+    <!-- GENERIC -->
+    <item android:minLevel="3" android:maxLevel="3">
+        <vector android:width="28dp" android:height="28dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
+                android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M4 4H20V20H4ZM8 9H16M8 14H13"/>
+        </vector>
+    </item>
+
+    <!-- LEFT -->
+    <item android:minLevel="4" android:maxLevel="4">
+        <vector android:width="28dp" android:height="28dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
+                android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M19 21V11Q19 7 15 7H4M9 2L4 7L9 12"/>
+        </vector>
+    </item>
+
+    <!-- MAPS -->
+    <item android:minLevel="5" android:maxLevel="5">
+        <vector android:width="28dp" android:height="28dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
+                android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M20 10Q20 15 12 22Q4 15 4 10a8 8 0 1 1 16 0Z M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/>
+        </vector>
+    </item>
+
+    <!-- MUSIC -->
+    <item android:minLevel="6" android:maxLevel="6">
+        <vector android:width="28dp" android:height="28dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
+                android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M9 18V5L21 2V15 M9 18a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0 M21 15a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0"/>
+        </vector>
+    </item>
+
+    <!-- PHONE -->
+    <item android:minLevel="7" android:maxLevel="7">
+        <vector android:width="28dp" android:height="28dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
+                android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M3 3L8 2L10 8L7 10Q9 15 14 17L16 14L22 16L21 21Q14 23 7 16Q1 10 3 3Z"/>
+        </vector>
+    </item>
+
+    <!-- PIN -->
+    <item android:minLevel="8" android:maxLevel="8">
+        <vector android:width="28dp" android:height="28dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
+                android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M12 4V20M4 12H20"/>
+        </vector>
+    </item>
+
+    <!-- RADIO -->
+    <item android:minLevel="9" android:maxLevel="9">
+        <vector android:width="28dp" android:height="28dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
+                android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M3 8L20 2 M3 8H21V21H3Z M13 14.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0 M16 13H18 M16 16H18"/>
+        </vector>
+    </item>
+
+    <!-- RIGHT -->
+    <item android:minLevel="10" android:maxLevel="10">
+        <vector android:width="28dp" android:height="28dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
+                android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M5 21V11Q5 7 9 7H20M15 2L20 7L15 12"/>
+        </vector>
+    </item>
+
+    <!-- SETTINGS -->
+    <item android:minLevel="11" android:maxLevel="11">
+        <vector android:width="28dp" android:height="28dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
+                android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M3 6H7M11 6H21M3 18H13M17 18H21M7 4H11V8H7ZM13 16H17V20H13Z"/>
+        </vector>
+    </item>
+
+    <!-- SLIDERS -->
+    <item android:minLevel="12" android:maxLevel="12">
+        <vector android:width="28dp" android:height="28dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
+                android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M3 6h5m4 0h9M3 13h10m4 0h4M7 18l5 4 5-4 M12 6a2 2 0 1 0-4 0 2 2 0 1 0 4 0 M17 13a2 2 0 1 0-4 0 2 2 0 1 0 4 0"/>
+        </vector>
+    </item>
+
+    <!-- TRIP -->
+    <item android:minLevel="13" android:maxLevel="13">
+        <vector android:width="28dp" android:height="28dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
+                android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M8 18h9a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h9 M8 18a3 3 0 1 0-6 0 3 3 0 1 0 6 0 M22 6a3 3 0 1 0-6 0 3 3 0 1 0 6 0"/>
+        </vector>
+    </item>
+
+    <!-- VIDEO -->
+    <item android:minLevel="14" android:maxLevel="14">
+        <vector android:width="28dp" android:height="28dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
+                android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M2 5H16V19H2Z M16 10L22 6V18L16 14"/>
+        </vector>
+    </item>
+
+    <!-- WAZE -->
+    <item android:minLevel="15" android:maxLevel="15">
+        <vector android:width="28dp" android:height="28dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
+                android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M2 11L22 2L13 22L11 13Z"/>
+        </vector>
+    </item>
+</level-list>

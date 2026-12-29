@@ -16,8 +16,6 @@ import android.widget.*;
 import java.util.*;
 
 public class Home extends Activity implements LocationListener {
-  Tachometer tach;
-  Weather forecast;
   Options options;
   Signals signals;
   boolean hasGpsPermission, metric;
@@ -33,7 +31,7 @@ public class Home extends Activity implements LocationListener {
   LocationManager gps;
   Handler h = new Handler();
   LinearLayout base, side;
-  TextView weather, route, song, level, play;
+  TextView route, song, level, play;
   Dial dial;
   int fg, bg, page, unit, volMax;
   boolean live, tracking;
@@ -59,8 +57,27 @@ public class Home extends Activity implements LocationListener {
     p = getSharedPreferences("dashboard", 0);
     // Begin the asynchronous preferences load before the view hierarchy is created.
     getSharedPreferences("trips", 0);
-    tach = new Tachometer(this);
-    forecast = new Weather(this);
+    // Discard the old adapter address and forecast cache on upgrade.
+    if (p.contains("rpmDevice")
+        || p.contains("obdTransport")
+        || p.contains("preferObd")
+        || p.contains("weather")
+        || p.contains("stamp")
+        || p.contains("forceWeather")) {
+      p.edit()
+          .remove("rpmDevice")
+          .remove("obdTransport")
+          .remove("preferObd")
+          .remove("weather")
+          .remove("forceWeather")
+          .remove("temp")
+          .remove("temps")
+          .remove("rain")
+          .remove("hours")
+          .remove("condition")
+          .remove("stamp")
+          .apply();
+    }
     options = new Options(this);
     if (p.contains("brightness")) options.applyBrightness(p.getInt("brightness", -1));
     audio = getSystemService(AudioManager.class);
@@ -158,9 +175,19 @@ public class Home extends Activity implements LocationListener {
   TextView eta, source;
   TextView[] values = new TextView[6];
 
-  Drawable symbol(String id, int size) {
-    Drawable d = getDrawable(Icons.symbol(id)).mutate();
+  private Drawable symbols;
+
+  // The selector stays on the UI thread. Each view gets an independent vector for tint and bounds.
+  private Drawable iconAt(int level) {
+    if (symbols == null) symbols = getDrawable(R.drawable.symbols);
+    symbols.setLevel(level);
+    Drawable d = symbols.getCurrent().getConstantState().newDrawable(getResources()).mutate();
     d.setTint(fg);
+    return d;
+  }
+
+  Drawable symbol(String id, int size) {
+    Drawable d = iconAt(Icons.symbol(id));
     d.setBounds(0, 0, size, size);
     return d;
   }
@@ -185,7 +212,6 @@ public class Home extends Activity implements LocationListener {
     t.setCompoundDrawables(symbol(icon, (int) (unit * 1.7)), null, null, null);
     t.setCompoundDrawablePadding(unit / 2);
     group.addView(t);
-    if (icon.equals("cloud")) weather = t;
   }
 
   void line(LinearLayout parent) {
@@ -219,14 +245,13 @@ public class Home extends Activity implements LocationListener {
     base.setBackgroundColor(bg);
     base.setOrientation(1);
     LinearLayout top = row(base, 2.8f, false);
-    header(top, "cloud", "Weather", forecast::prompt);
     TextClock clock = new TextClock(this);
     clock.setTextColor(fg);
     clock.setGravity(17);
     clock.setTextSize(0, unit * 1.25f);
     clock.setFormat12Hour(flag("clock24") ? "HH:mm" : "h:mm a");
     clock.setFormat24Hour(clock.getFormat12Hour());
-    add(top, clock, 1);
+    add(top, clock, 2);
     header(top, "sliders", "Settings", () -> panel(page == 1 ? 0 : 1));
     header(top, "trip", "Trip", () -> panel(page == 2 ? 0 : 2));
     line(base);
@@ -270,10 +295,9 @@ public class Home extends Activity implements LocationListener {
     long key = ((long) id << 32) | (fg & 0xffffffffL);
     if (Long.valueOf(key).equals(t.getTag())) return;
     t.setTag(key);
-    Drawable d = getDrawable(id).mutate();
+    Drawable d = iconAt(id);
     int size = (int) (unit * 1.95f);
     d.setBounds(0, 0, size, size);
-    d.setTint(fg);
     t.setCompoundDrawables(null, d, null, null);
     t.setPadding(0, unit / 2, 0, 0);
     t.setCompoundDrawablePadding(unit / 4);
@@ -346,13 +370,7 @@ public class Home extends Activity implements LocationListener {
     else start(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
   }
 
-  boolean scanWhenResumed;
-
   public void onRequestPermissionsResult(int n, String[] a, int[] r) {
-    if (n == 73 && permitted()) {
-      if (live) tach.scan();
-      else scanWhenResumed = true;
-    }
     hasGpsPermission = permitted();
     listen();
     layout();
@@ -767,13 +785,8 @@ public class Home extends Activity implements LocationListener {
     Dial() {
       super(Home.this);
       slop = ViewConfiguration.get(Home.this).getScaledTouchSlop();
-      setContentDescription(
-          tach.visible ? "RPM. Swipe right for speed." : "Speed. Swipe left for RPM.");
-      setOnClickListener(
-          v -> {
-            if (tach.visible) tach.settings();
-            else locate();
-          });
+      setContentDescription("Speed. Tap for GPS.");
+      setOnClickListener(v -> locate());
     }
 
     protected void onDraw(Canvas c) {
@@ -790,24 +803,7 @@ public class Home extends Activity implements LocationListener {
       ink.setTextAlign(Paint.Align.CENTER);
       ink.setTextSize(r * .12f);
       ink.setLetterSpacing(.16f);
-      float obd = tach.speed();
-      float speed = obd >= 0 ? obd : now() - fix <= 5000 ? Home.this.speed : -1;
-      String source = obd >= 0 ? "OBD-II" : "GPS";
-      if (tach.visible) {
-        c.drawText("RPM", 0, -r * .43f, ink);
-        ink.setLetterSpacing(-.04f);
-        ink.setTextSize(r * (tach.rpm >= 10000 ? .53f : .66f));
-        ink.setFakeBoldText(true);
-        c.drawText(tach.rpm < 0 ? "—" : Integer.toString(tach.rpm), 0, r * .21f, ink);
-        ink.setFakeBoldText(false);
-        ink.setLetterSpacing(0);
-        ink.setTextSize(r * .12f);
-        c.drawText(tach.rpm < 0 ? tach.status : "ENGINE SPEED", 0, r * .49f, ink);
-        if (speed >= 0)
-          c.drawText(
-              convert(speed) + (metric ? " km/h" : " mph") + " · " + source, 0, r * .72f, ink);
-        return;
-      }
+      float speed = now() - fix <= FixPolicy.SPEED_MS ? Home.this.speed : -1;
       c.drawText(metric ? "KM/H" : "MPH", 0, -r * .43f, ink);
       ink.setLetterSpacing(-.04f);
       ink.setTextSize(r * (speed >= 0 && convert(speed) >= 100 ? .78f : .87f));
@@ -817,7 +813,7 @@ public class Home extends Activity implements LocationListener {
       ink.setLetterSpacing(.08f);
       if (speed >= 0) {
         ink.setTextSize(r * .11f);
-        c.drawText(source, 0, r * .61f, ink);
+        c.drawText("GPS", 0, r * .61f, ink);
       } else {
         ink.setLetterSpacing(0);
         ink.setTextSize(r * .13f);
@@ -854,12 +850,7 @@ public class Home extends Activity implements LocationListener {
       if (!ring) {
         if (e.getActionMasked() == MotionEvent.ACTION_UP) {
           float dx = x - beginX, dy = y - beginY;
-
-          if (Math.abs(dx) > Math.max(2 * slop, getHeight() * .16f)
-              && Math.abs(dx) > 1.4f * Math.abs(dy)) {
-            if (dx < 0 && !tach.visible) tach.show(true);
-            else if (dx > 0 && tach.visible) tach.show(false);
-          } else if (Math.hypot(dx, dy) <= slop) performClick();
+          if (Math.hypot(dx, dy) <= slop) performClick();
         }
         return true;
       }
@@ -949,33 +940,25 @@ public class Home extends Activity implements LocationListener {
     if (!live || !l.hasAccuracy()) return;
     long stamp = l.getElapsedRealtimeNanos() / 1000000;
     long age = now() - stamp;
-    if (FixPolicy.accept(age, l.getAccuracy(), true)) forecast.onFix(l);
-    if (!FixPolicy.accept(age, l.getAccuracy(), false) || stamp < fix) return;
+    if (!FixPolicy.accept(age, l.getAccuracy()) || stamp < fix) return;
     float previous = speed;
     accuracy = l.getAccuracy();
     speed = l.hasSpeed() && Float.isFinite(l.getSpeed()) && l.getSpeed() >= 0 ? l.getSpeed() : -1;
     fix = stamp;
     h.removeCallbacks(expireSpeed);
     if (speed >= 0) h.postDelayed(expireSpeed, Math.max(0, FixPolicy.SPEED_MS - age));
-    if (dial != null && tach.speed() < 0 && convert(previous) != convert(speed)) dial.invalidate();
+    if (dial != null && convert(previous) != convert(speed)) dial.invalidate();
     if (!Recorder.active) trips().record(l);
   }
 
   public void onStatusChanged(String s, int i, Bundle b) {}
 
-  public void onProviderEnabled(String s) {
-    weatherChanged();
-  }
+  public void onProviderEnabled(String s) {}
 
   public void onProviderDisabled(String s) {
     h.removeCallbacks(expireSpeed);
     expireSpeed.run();
-    weatherChanged();
     if (trips != null) trips.gap();
-  }
-
-  void weatherChanged() {
-    if (live && weather != null) showText(weather, forecast.label());
   }
 
   public void onConfigurationChanged(android.content.res.Configuration next) {
@@ -994,7 +977,6 @@ public class Home extends Activity implements LocationListener {
   void update() {
     if (dial == null || unit == 0) return;
     volume();
-    weatherChanged();
     if (route != null) {
       navigation();
       media();
@@ -1046,7 +1028,6 @@ public class Home extends Activity implements LocationListener {
           refreshVolume.run();
           signals.sync();
           themeChanged();
-          weatherChanged();
           h.postDelayed(this, flag("lite") ? 30000 : 15000);
         }
       };
@@ -1065,10 +1046,6 @@ public class Home extends Activity implements LocationListener {
     }
     hasGpsPermission = permitted();
     signals.start();
-    if (scanWhenResumed) {
-      scanWhenResumed = false;
-      tach.scan();
-    } else tach.refresh();
     listen();
     h.postDelayed(reconcile, flag("lite") ? 30000 : 15000);
     options.startup();
@@ -1099,7 +1076,6 @@ public class Home extends Activity implements LocationListener {
   protected void onPause() {
     playback.cancel();
     live = false;
-    tach.pause();
     h.removeCallbacks(options.launch);
     if (started) signals.stop();
     started = false;
@@ -1130,7 +1106,6 @@ public class Home extends Activity implements LocationListener {
 
   public void onBackPressed() {
     if (page != 0) panel(0);
-    else if (tach.visible) tach.show(false);
     else if (!getIntent().hasCategory(Intent.CATEGORY_HOME)) super.onBackPressed();
   }
 }

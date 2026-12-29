@@ -97,7 +97,7 @@ final class Trips {
 
   static boolean fresh(Location l) {
     long age = SystemClock.elapsedRealtime() - l.getElapsedRealtimeNanos() / 1000000;
-    return l.hasAccuracy() && FixPolicy.accept(age, l.getAccuracy(), false);
+    return l.hasAccuracy() && FixPolicy.accept(age, l.getAccuracy());
   }
 
   void record(Location l) {

@@ -92,9 +92,7 @@ final class Support {
         + "\nMedia sessions "
         + (sessions < 0 ? "unavailable" : sessions)
         + "\nNavigation notification "
-        + (!Listener.route.isEmpty())
-        + "\nWeather "
-        + (!a.flag("weather") ? "off" : a.p.contains("stamp") ? "cached" : "waiting for data");
+        + (!Listener.route.isEmpty());
   }
 
   static void report(Home a) {

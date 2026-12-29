@@ -129,15 +129,11 @@ final class Signals {
               home.h.removeCallbacks(home.refreshVolume);
               home.h.postDelayed(home.refreshVolume, 70);
               break;
-            case "android.net.conn.CONNECTIVITY_CHANGE":
-              home.forecast.networkChanged();
-              break;
             case Intent.ACTION_TIME_TICK:
             case Intent.ACTION_TIME_CHANGED:
             case Intent.ACTION_TIMEZONE_CHANGED:
               if (!Intent.ACTION_TIME_TICK.equals(action)) home.trips().timeChanged();
               if (home.flag("auto")) home.themeChanged();
-              home.weatherChanged();
               break;
             default:
               home.packagesChanged();
@@ -151,7 +147,6 @@ final class Signals {
     // Some Android 9 units omit volume broadcasts. Treat them as hints and re-read AudioManager.
     changes.addAction("android.media.VOLUME_CHANGED_ACTION");
     changes.addAction("android.media.STREAM_MUTE_CHANGED_ACTION");
-    changes.addAction("android.net.conn.CONNECTIVITY_CHANGE");
     changes.addAction(Intent.ACTION_TIME_CHANGED);
     changes.addAction(Intent.ACTION_TIME_TICK);
     changes.addAction(Intent.ACTION_TIMEZONE_CHANGED);
