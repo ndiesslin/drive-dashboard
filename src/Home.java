@@ -437,25 +437,20 @@ public class Home extends Activity implements LocationListener {
       LinearLayout controls = row(side, 1.08f, false);
       playback.back = label(controls, "Ⅰ◀", 1, 1.3f, () -> control(-1));
       play = label(controls, "▶", 1, 1.55f, () -> control(0));
-      playback.pause =
-          label(controls, "Ⅱ", 1, 1.55f, () -> playback.phoneKey(KeyEvent.KEYCODE_MEDIA_PAUSE));
-      playback.pause.setContentDescription("Pause");
       play.setOnLongClickListener(
           v -> {
-            playback.phoneKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+            playback.toggle(player, true);
             return true;
           });
-      for (TextView center : new TextView[] {play, playback.pause}) {
-        center.setTextColor(bg);
-        GradientDrawable fill = new GradientDrawable();
-        fill.setColor(fg);
-        fill.setCornerRadius(unit * .75f);
-        center.setBackground(
-            new RippleDrawable(
-                android.content.res.ColorStateList.valueOf((bg & 0xffffff) | 0x55000000),
-                fill,
-                null));
-      }
+      play.setTextColor(bg);
+      GradientDrawable fill = new GradientDrawable();
+      fill.setColor(fg);
+      fill.setCornerRadius(unit * .75f);
+      play.setBackground(
+          new RippleDrawable(
+              android.content.res.ColorStateList.valueOf((bg & 0xffffff) | 0x55000000),
+              fill,
+              null));
       playback.forward = label(controls, "▶Ⅰ", 1, 1.3f, () -> control(1));
       for (TextView button : new TextView[] {playback.back, playback.forward, song}) {
         button.setOnLongClickListener(
@@ -524,17 +519,13 @@ public class Home extends Activity implements LocationListener {
     } catch (RuntimeException badPlayer) {
       player = null;
       playback.render(null, null, null);
-      showText(source, "MEDIA");
       showText(song, "Player unavailable");
-      showText(play, "▶");
-      play.setContentDescription("Play");
     }
   }
 
   private void renderPlayer() {
     player = null;
     String info = "Connect media";
-    boolean on = false;
     MediaMetadata m = null;
     PlaybackState st = null;
     try {
@@ -551,7 +542,6 @@ public class Home extends Activity implements LocationListener {
       if (sessions != null) info = "No active media";
       if (player != null) {
         st = player.getPlaybackState();
-        on = Playback.active(st);
         m = player.getMetadata();
         info = player.getPackageName();
         if (m != null) {
@@ -566,28 +556,16 @@ public class Home extends Activity implements LocationListener {
     if (player == null && playback.phone) info = "Phone controls\nHold an arrow to change labels";
     if (info == null || info.trim().isEmpty()) info = "Media";
     String[] parts = info.split("\n", 2);
-    showText(
-        source,
-        playback.phone && st == null
-            ? "PHONE"
-            : player == null ? "MEDIA" : on ? "NOW PLAYING" : "PAUSED");
     headline(song, parts[0], parts.length > 1 ? parts[1] : "", 1.72f);
-    if (playback.phone) on = false;
-    if (!android.text.TextUtils.equals(play.getContentDescription(), on ? "Pause" : "Play"))
-      play.setContentDescription(on ? "Pause" : "Play");
-    showText(play, on ? "Ⅱ" : "▶");
   }
 
   void control(int i) {
-    if (i == 0 && playback.phone) {
-      playback.phoneKey(KeyEvent.KEYCODE_MEDIA_PLAY);
+    if (i == 0) {
+      playback.toggle(player, false);
       return;
     }
     if (player == null) {
-      int key =
-          i < 0
-              ? KeyEvent.KEYCODE_MEDIA_PREVIOUS
-              : i > 0 ? KeyEvent.KEYCODE_MEDIA_NEXT : KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
+      int key = i < 0 ? KeyEvent.KEYCODE_MEDIA_PREVIOUS : KeyEvent.KEYCODE_MEDIA_NEXT;
       try {
         audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, key));
         audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, key));
@@ -597,8 +575,7 @@ public class Home extends Activity implements LocationListener {
       return;
     }
     try {
-      if (i == 0) playback.toggle(player);
-      else playback.skip(player, i);
+      playback.skip(player, i);
     } catch (Exception e) {
       toast("Player unavailable");
     }

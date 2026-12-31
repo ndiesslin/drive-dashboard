@@ -1,9 +1,9 @@
-DRIVE DASHBOARD 1.0 RC11
+DRIVE DASHBOARD 1.0 RC12
 Android 9 landscape • local.drive.dashboard
 
 Install while parked
 1. Note your factory Home app and how to reopen it. Keep it installed.
-2. Copy Drive-Dashboard-1.0-rc11.apk to USB, open it in the head unit file manager and choose Install or Update. Use the same signer to keep your pins. If Android asks, allow installation from that file manager and revoke it afterward. Do not bypass device-management restrictions.
+2. Copy Drive-Dashboard-1.0-rc12.apk to USB, open it in the head unit file manager and choose Install or Update. Use the same signer to keep your pins. If Android asks, allow installation from that file manager and revoke it afterward. Do not bypass device-management restrictions.
 3. Open Drive Dashboard from the app drawer. Choose Just once if a Home chooser appears. The dock works without location or notification access.
 4. Test the dial at a low speaker volume. Try one + and one −, drag along the ring, and tap VOL to mute. Confirm actual sound changes. Android's media stream can be independent of the factory amplifier or radio.
 5. Verify factory reverse camera, steering-wheel controls, radio and calls, then ignition sleep and wake before selecting a permanent default. Check the factory controls again after selecting Home.
@@ -19,9 +19,9 @@ Dashboard
 
 This is a release candidate for testing on the target device. Emulator results cannot verify proprietary radio, amplifier, CAN bus, camera, Bluetooth or ignition behavior.
 
-RC11 upgrade and checks (parked)
-• Install over RC10 without uninstalling. The update keeps your pins and display preferences. If Android offers only Uninstall, cancel and verify the app and signing key.
-• RC11 retires trip counters, diagnostics, backup and restore, automatic dock suggestions and the volume mode picker. Previous trip totals are left untouched in app storage and can no longer be viewed in the launcher. The wheel and buttons use Android's active stream.
+RC12 upgrade and checks (parked)
+• Install over RC11 without uninstalling. The update keeps your pins and display preferences. If Android offers only Uninstall, cancel and verify the app and signing key.
+• Phone / Zlink now uses one center button. On the dashboard, pause a playing podcast and look for the Play triangle. Tap it to resume and look for the Pause bars. Check that each tap changes the audio only once.
 • Check the clock above the speed dial. A swipe across the digits leaves the speed visible. The volume ring works as before.
 • Tap Apps twice quickly. A single grid should open, and Back should close it. Leave the grid open during a day/night switch to check icon and label contrast. Leaving Home closes the grid.
 • Try your pinned shortcuts, then press Home after each one. Check the four names and the current media controls. With cached names, the app waits about 0.8 seconds before checking the pins in the background on startup. Taps still check availability immediately.
@@ -39,7 +39,9 @@ Headlight setup
 • Android night mode takes priority during calibration. If only Android brightness changes, the launcher can infer the theme from those two values. Other brightness adjustments may then change themes too. If neither signal changes, use Schedule. The quick Light/Dark button switches to manual. Brightness calibration stays on this device.
 
 Podcast controls
-• While playing Apple Podcasts through Zlink, hold either media arrow, select Phone / Zlink and match the two labels to the skip times on your phone. The arrows still send previous and next. Your phone decides how far to skip. Tap the separate Play or Pause key or hold Play to send a single toggle. Availability depends on what the bridge accepts.
+• While playing Apple Podcasts through Zlink, hold either media arrow, select Phone / Zlink and match the two labels to the skip times on your phone. The arrows still send previous and next. Your phone decides how far to skip. Tap the center button to play or pause. Hold it to send a single media toggle if the normal tap fails.
+• The icon shows the next action. A combined play/pause icon means the dashboard has no usable playback state yet. The first tap sends one toggle and uses Android audio activity to estimate the result. EST. means the dashboard is relying on your last command. The estimate can be wrong if the player ignores the command or if you use your phone or steering wheel and Zlink sends no update.
+• Check the heading when pausing from your phone. A confirmed state clears EST. The launcher cannot recover an episode title that the bridge does not share.
 • Hold an arrow and choose Automatic to restore the standard controls. Compatible Android podcast players can seek by time. Selections apply per player, with a separate setting when Android reports no session.
 
 Android active stream volume

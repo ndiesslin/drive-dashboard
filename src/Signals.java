@@ -12,7 +12,7 @@ final class Signals {
   final Home home;
   final ContentObserver brightness;
   final MediaSessionManager manager;
-  final Map<MediaSession.Token, MediaController> watched = new LinkedHashMap<>();
+  final Map<MediaSession.Token, Watch> watched = new LinkedHashMap<>();
   private boolean listening, registered, observing;
   private List<MediaController> sessions;
   private final Runnable refreshMedia = this::render;
@@ -43,20 +43,37 @@ final class Signals {
     home.h.post(refreshMedia);
   }
 
-  private final MediaController.Callback changes =
-      new MediaController.Callback() {
-        public void onMetadataChanged(MediaMetadata metadata) {
-          queue();
-        }
+  private final class Watch extends MediaController.Callback {
+    final MediaController player;
 
-        public void onPlaybackStateChanged(PlaybackState state) {
-          queue();
-        }
+    Watch(MediaController player) {
+      this.player = player;
+      player.registerCallback(this, home.h);
+    }
 
-        public void onSessionDestroyed() {
-          if (home.live) sync();
-        }
-      };
+    public void onMetadataChanged(MediaMetadata metadata) {
+      queue();
+    }
+
+    public void onPlaybackStateChanged(PlaybackState state) {
+      MediaSession.Token token = player.getSessionToken();
+      if (watched.get(token) != this) return;
+      home.playback.changed(token, state);
+      queue();
+    }
+
+    public void onSessionDestroyed() {
+      if (home.live) sync();
+    }
+
+    void stop() {
+      try {
+        player.unregisterCallback(this);
+      } catch (RuntimeException ignored) {
+      }
+    }
+  }
+
   private final MediaSessionManager.OnActiveSessionsChangedListener active = this::replace;
 
   private void replace(List<MediaController> fresh) {
@@ -74,19 +91,15 @@ final class Signals {
         tokens.add(id);
         if (!watched.containsKey(id))
           try {
-            c.registerCallback(changes, home.h);
-            watched.put(id, c);
+            watched.put(id, new Watch(c));
           } catch (RuntimeException ignored) {
           }
       }
-    Iterator<Map.Entry<MediaSession.Token, MediaController>> it = watched.entrySet().iterator();
+    Iterator<Map.Entry<MediaSession.Token, Watch>> it = watched.entrySet().iterator();
     while (it.hasNext()) {
-      Map.Entry<MediaSession.Token, MediaController> e = it.next();
+      Map.Entry<MediaSession.Token, Watch> e = it.next();
       if (!tokens.contains(e.getKey())) {
-        try {
-          e.getValue().unregisterCallback(changes);
-        } catch (RuntimeException ignored) {
-        }
+        e.getValue().stop();
         it.remove();
       }
     }
@@ -189,11 +202,7 @@ final class Signals {
       } catch (RuntimeException ignored) {
       }
     registered = observing = listening = false;
-    for (MediaController c : watched.values())
-      try {
-        c.unregisterCallback(changes);
-      } catch (RuntimeException ignored) {
-      }
+    for (Watch watch : watched.values()) watch.stop();
     watched.clear();
     sessions = null;
     home.h.removeCallbacks(refreshMedia);

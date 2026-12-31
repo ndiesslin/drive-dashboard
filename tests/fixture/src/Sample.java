@@ -1,7 +1,7 @@
 package local.sample.drive;
 
 import android.app.*;
-import android.content.Intent;
+import android.content.*;
 import android.media.*;
 import android.media.session.*;
 import android.view.KeyEvent;
@@ -9,7 +9,26 @@ import android.view.KeyEvent;
 public class Sample extends Activity {
   static MediaSession session;
   static AudioTrack silence;
-  boolean podcast;
+  boolean podcast, bridge;
+
+  // Only the test app receives these simulated phone events.
+  final BroadcastReceiver report =
+      new BroadcastReceiver() {
+        public void onReceive(Context context, Intent intent) {
+          if (intent.hasExtra("state")) state(intent.getIntExtra("state", 0));
+          else
+            session.setMetadata(
+                new MediaMetadata.Builder()
+                    .putString(MediaMetadata.METADATA_KEY_TITLE, "Phone bridge")
+                    .build());
+        }
+      };
+
+  protected void onDestroy() {
+    if (bridge) unregisterReceiver(report);
+    super.onDestroy();
+  }
+
   long position;
   int currentState;
 
@@ -29,16 +48,19 @@ public class Sample extends Activity {
             .build());
     if (session != null) session.release();
     podcast = getIntent().getBooleanExtra("podcast", false);
+    bridge = getIntent().getBooleanExtra("bridge", false);
+    if (bridge) registerReceiver(report, new IntentFilter("local.sample.drive.REPORT"));
     position = podcast ? 60000 : 0;
     session = new MediaSession(this, "demo");
-    session.setMetadata(
-        new MediaMetadata.Builder()
-            .putString(
-                MediaMetadata.METADATA_KEY_TITLE, podcast ? "The Morning Drive" : "Westbound")
-            .putString(MediaMetadata.METADATA_KEY_GENRE, podcast ? "Podcast" : "Music")
-            .putLong(MediaMetadata.METADATA_KEY_DURATION, 1800000)
-            .putString(MediaMetadata.METADATA_KEY_ARTIST, "June Harbor")
-            .build());
+    if (!bridge)
+      session.setMetadata(
+          new MediaMetadata.Builder()
+              .putString(
+                  MediaMetadata.METADATA_KEY_TITLE, podcast ? "The Morning Drive" : "Westbound")
+              .putString(MediaMetadata.METADATA_KEY_GENRE, podcast ? "Podcast" : "Music")
+              .putLong(MediaMetadata.METADATA_KEY_DURATION, 1800000)
+              .putString(MediaMetadata.METADATA_KEY_ARTIST, "June Harbor")
+              .build());
     session.setCallback(
         new MediaSession.Callback() {
           public void onPause() {
@@ -47,11 +69,25 @@ public class Sample extends Activity {
 
           public boolean onMediaButtonEvent(Intent intent) {
             KeyEvent event = intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
+            if (bridge && event != null) {
+              // Accept the key but leave the published state frozen until a test report arrives.
+              if (event.getAction() == KeyEvent.ACTION_DOWN)
+                android.util.Log.i("DashboardFixture", "key=" + event.getKeyCode());
+              return true;
+            }
             if (podcast && event != null && event.getKeyCode() == KeyEvent.KEYCODE_MEDIA_PAUSE) {
               if (event.getAction() == KeyEvent.ACTION_DOWN) state(2);
               return true;
             }
             return super.onMediaButtonEvent(intent);
+          }
+
+          public void onSkipToPrevious() {
+            android.util.Log.i("DashboardFixture", "previous");
+          }
+
+          public void onSkipToNext() {
+            android.util.Log.i("DashboardFixture", "next");
           }
 
           public void onSeekTo(long pos) {
@@ -64,7 +100,7 @@ public class Sample extends Activity {
             state(3);
           }
         });
-    state(3);
+    state(getIntent().getIntExtra("initial", 3));
     session.setActive(true);
     // A MediaSession alone does not make Android select an active audio stream.
     if (silence != null) silence.release();

@@ -9,7 +9,8 @@ import java.util.Locale;
 
 final class Playback {
   final Home home;
-  TextView back, forward, pause;
+  TextView back, forward;
+  private final PlaybackStatus status = new PlaybackStatus();
   boolean phone;
   private int generation;
   private String modeKey;
@@ -112,27 +113,45 @@ final class Playback {
         .show();
   }
 
-  void phoneKey(int code) {
-    cancel();
-    try {
-      if (home.player != null) key(home.player, code);
-      else {
-        home.audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, code));
-        home.audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, code));
-      }
-    } catch (RuntimeException e) {
-      home.toast("Player unavailable");
-    }
+  private void observe(PlaybackState state, boolean callback) {
+    int value = PlaybackStatus.UNKNOWN;
+    if (active(state)) value = PlaybackStatus.PLAYING;
+    else if (state != null
+        && (state.getState() == PlaybackState.STATE_PAUSED
+            || state.getState() == PlaybackState.STATE_STOPPED)) value = PlaybackStatus.PAUSED;
+    status.observe(value, state == null ? 0 : state.getLastPositionUpdateTime(), callback);
+  }
+
+  void changed(MediaSession.Token token, PlaybackState state) {
+    if (token.equals(rendered)) observe(state, true);
+  }
+
+  private void showStatus() {
+    boolean unknown = status.current == PlaybackStatus.UNKNOWN;
+    boolean on = status.current == PlaybackStatus.PLAYING;
+    String label = unknown ? (phone ? "PHONE" : "MEDIA") : on ? "NOW PLAYING" : "PAUSED";
+    home.showText(home.source, status.estimated ? label + " · EST." : label);
+    home.showText(home.play, unknown ? "▶Ⅱ" : on ? "Ⅱ" : "▶");
+    String action = unknown ? "Play or pause" : on ? "Pause" : "Play";
+    if (!android.text.TextUtils.equals(home.play.getContentDescription(), action))
+      home.play.setContentDescription(action);
   }
 
   void render(MediaController c, PlaybackState st, MediaMetadata meta) {
-    rendered = c == null ? null : c.getSessionToken();
+    MediaSession.Token token = c == null ? null : c.getSessionToken();
+    if (!java.util.Objects.equals(rendered, token)) {
+      cancel();
+      status.reset();
+      rendered = token;
+    }
     String pkg = c == null ? "" : c.getPackageName();
     modeKey = c == null ? "skip.external" : "skip." + pkg;
     earlier = later = null;
     int mode = home.p.getInt(modeKey, 0);
+    if (phone != (mode == 1)) status.reset();
     phone = mode == 1;
-    pause.setVisibility(phone ? android.view.View.VISIBLE : android.view.View.GONE);
+    observe(st, false);
+    showStatus();
     if (phone) {
       // Label only. Leave earlier/later empty to preserve the original skip commands.
       apply(back, new Action(-home.p.getInt(modeKey + ".back", 15), null), true);
@@ -215,41 +234,68 @@ final class Playback {
     generation++;
   }
 
-  void toggle(MediaController c) {
+  void toggle(MediaController c, boolean forceKey) {
     int request = ++generation;
-    PlaybackState state = c.getPlaybackState();
-    boolean pause = active(state);
-    long actions = state == null ? 0 : state.getActions();
-    boolean direct =
-        (actions & (pause ? PlaybackState.ACTION_PAUSE : PlaybackState.ACTION_PLAY)) != 0;
-    if (!direct) {
-      // Toggle-only and unknown sessions get one key pair. Never repeat a toggle.
-      key(c, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
-      return;
+    try {
+      if (c != null && !c.getSessionToken().equals(rendered)) {
+        home.media();
+        return;
+      }
+      PlaybackState state = c == null ? null : c.getPlaybackState();
+      boolean unknown = status.current == PlaybackStatus.UNKNOWN;
+      // With no state, send a single toggle. Audio activity only informs the provisional icon.
+      boolean pause =
+          unknown ? home.audio.isMusicActive() : status.current == PlaybackStatus.PLAYING;
+      long action = pause ? PlaybackState.ACTION_PAUSE : PlaybackState.ACTION_PLAY;
+      boolean direct =
+          !forceKey && !unknown && !phone && state != null && (state.getActions() & action) != 0;
+      long now = home.now();
+      if (direct) {
+        if (pause) c.getTransportControls().pause();
+        else c.getTransportControls().play();
+      } else {
+        int code =
+            !forceKey && phone && !unknown
+                ? (pause ? KeyEvent.KEYCODE_MEDIA_PAUSE : KeyEvent.KEYCODE_MEDIA_PLAY)
+                : KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
+        if (!key(c, code)) return;
+      }
+      if (c != null || phone) {
+        status.requested(pause ? PlaybackStatus.PAUSED : PlaybackStatus.PLAYING, now);
+        showStatus();
+      }
+      if (direct && pause) home.h.postDelayed(() -> retryPause(c, request), 900);
+    } catch (RuntimeException e) {
+      home.toast("Player unavailable");
     }
-    if (pause) c.getTransportControls().pause();
-    else c.getTransportControls().play();
-    home.h.postDelayed(
-        () -> {
-          if (request != generation
-              || !home.live
-              || home.page != 0
-              || home.player == null
-              || !home.player.getSessionToken().equals(c.getSessionToken())) return;
-          try {
-            // Some players advertise pause but only consume hardware media keys.
-            if (pause && active(c.getPlaybackState())) key(c, KeyEvent.KEYCODE_MEDIA_PAUSE);
-            home.media();
-          } catch (RuntimeException e) {
-            home.toast("Player unavailable");
-          }
-        },
-        900);
   }
 
-  void key(MediaController c, int code) {
-    boolean accepted = c.dispatchMediaButtonEvent(new KeyEvent(KeyEvent.ACTION_DOWN, code));
-    c.dispatchMediaButtonEvent(new KeyEvent(KeyEvent.ACTION_UP, code));
+  private void retryPause(MediaController c, int request) {
+    if (request != generation
+        || !home.live
+        || home.page != 0
+        || home.player == null
+        || !home.player.getSessionToken().equals(c.getSessionToken())) return;
+    try {
+      // Some Android players advertise pause but only consume hardware media keys.
+      if (status.estimated && active(c.getPlaybackState())) key(c, KeyEvent.KEYCODE_MEDIA_PAUSE);
+      home.media();
+    } catch (RuntimeException e) {
+      home.toast("Player unavailable");
+    }
+  }
+
+  private boolean key(MediaController c, int code) {
+    KeyEvent down = new KeyEvent(KeyEvent.ACTION_DOWN, code);
+    KeyEvent up = new KeyEvent(KeyEvent.ACTION_UP, code);
+    if (c == null) {
+      home.audio.dispatchMediaKeyEvent(down);
+      home.audio.dispatchMediaKeyEvent(up);
+      return true;
+    }
+    boolean accepted = c.dispatchMediaButtonEvent(down);
+    c.dispatchMediaButtonEvent(up);
     if (!accepted) home.toast("Player did not accept the media key");
+    return accepted;
   }
 }

@@ -6,15 +6,21 @@ A landscape Android 9 home launcher built with Java, Android views and a canvas 
 
 See [installation and rollback](Install-and-test.txt) before replacing the factory Home app. This project targets Android 9 aftermarket head units. Android Auto projection and Android Automotive OS are outside its scope.
 
-## RC11
+## RC12
+
+Phone / Zlink has one play/pause button. The icon shows the next action. A combined icon means the state is unknown. When a key has been sent and playback is unconfirmed, the status includes EST. A player update can confirm or correct the estimate. A new media session starts with its own state. Hold either skip button to select Phone / Zlink and set the two labels.
+
+See [RC12 verification](docs/rc12/checks.md) for screenshots and Android 9 tests.
+
+## Earlier releases
+
+### RC11
 
 GPS speed remains at the center of the volume dial. Settings → Preferences → Background GPS keeps GPS active during an optional session while another app, such as Zlink, is in front. Home can use a recent, accurate speed fix on return. This does not supply GPS to the other app. Stop from Preferences or the ongoing notification.
 
 The trip computer, trip recording, automatic dock suggestions, diagnostics, settings export/import and volume mode picker are retired. Existing pins stay in place. On a fresh install, tap any of the four empty slots to choose an app. Hold a tile to change or clear it. The wheel and +/- buttons use `AudioManager.adjustVolume(direction, 0)`. The readout and mute button still use the media stream.
 
 See the [RC10 and RC11 comparison](docs/rc11/performance.md) for emulator checks and measurements.
-
-## Earlier releases
 
 ### RC10
 
@@ -61,7 +67,7 @@ Keep build/mapping.txt alongside the corresponding APK for crash reports. It is 
 
 Run `bash test.sh` with JDK 17 for GPS, playback, schedule and navigation rules. For the optional integration test use a disposable Android 9 Google APIs emulator, ARM64, 160 dpi, landscape 1024 × 600, 2048 MB RAM, 2 cores, with no existing preferences. Set ANDROID_SERIAL to its emulator ID. With the build environment above and platform-tools on PATH run `bash tests/emulator.sh`. This intentionally changes the emulator's Home and GPS settings, grants location and notification access, and installs a test-only sample app. Discard the test emulator afterward. The sample sends a navigation notification and a silent media session and is never packaged with the launcher.
 
-Run `python3 tests/gps_emulator.py` after the integration test for speed, signal loss and recovery, the Settings menu and a background GPS session. Run `python3 tests/dock_emulator.py` on a fresh install or with Maps in the first slot. Run `python3 tests/drawer_emulator.py` for rapid taps, live theme changes and leaving the grid. This test changes Android night mode temporarily and resets the launcher to manual dark mode.
+Run `python3 tests/phone_emulator.py` after the integration test to simulate a bridge with missing or late status updates. Run `python3 tests/gps_emulator.py` for speed, signal loss and recovery, the Settings menu and a background GPS session. Run `python3 tests/dock_emulator.py` on a fresh install or with Maps in the first slot. Run `python3 tests/drawer_emulator.py` for rapid taps, live theme changes and leaving the grid. This test changes Android night mode temporarily and resets the launcher to manual dark mode.
 
 ## Data handling
 
@@ -73,5 +79,5 @@ Run `python3 tests/gps_emulator.py` after the integration test for speed, signal
 ## Display and media controls
 
 * Use Display mode → Headlights to compare Android night mode and system brightness with the lights off and on. The brightness fallback uses hysteresis. It cannot detect proprietary dimming hidden from Android.
-* Hold a media arrow to select per-player controls. Phone / Zlink sends discrete Play and Pause keys and keeps the original skip commands with user-specified labels. The launcher cannot read the iPhone settings or guarantee that the bridge forwards keys.
+* Hold a media arrow to select per-player controls. Phone / Zlink uses separate media key codes for Play and Pause once the button has a state. With unknown state, or on a long press, it sends a single toggle. The original skip commands use your chosen labels. The launcher cannot read the iPhone settings or guarantee that the bridge forwards keys.
 * See [Install and test](Install-and-test.txt) for setup and remaining hardware checks.
