@@ -1,5 +1,7 @@
 # 1.0 RC1 verification
 
+> Archived test report. Features and test commands refer to this release. See the [current dashboard](../../README.md) and [version history](../README.md).
+
 ![1024 × 600](rc.png)
 ![800 × 480](compact.png)
 

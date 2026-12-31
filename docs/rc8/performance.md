@@ -1,5 +1,7 @@
 # RC8 startup and memory checks
 
+> Archived test report. Features and test commands refer to this release. See the [current dashboard](../../README.md) and [version history](../README.md).
+
 RC7 used more memory overall in the earlier comparison with RC6. Most of the measurable difference in that comparison’s second pass appeared in private clean pages. That test did not isolate a single RC7 change. The faster build also varied by pass, so the 6.5 ms difference in launch medians was inconclusive.
 
 Both versions loaded app labels from the pinned apps during startup. RC8 keeps only the four names, component and locale keys, and update timestamps. On subsequent starts, a worker checks availability and update times and reloads labels only when needed. The launcher still verifies availability on tap. The cache stays on the unit and is not included in settings exports.

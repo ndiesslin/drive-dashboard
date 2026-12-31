@@ -1,5 +1,7 @@
 # RC10 release checks
 
+> Archived test report. Features and test commands refer to this release. See the [current dashboard](../../README.md) and [version history](../README.md).
+
 ![RC10 with simulated GPS, navigation and podcast inputs](dashboard.png)
 
 | Build | APK bytes |

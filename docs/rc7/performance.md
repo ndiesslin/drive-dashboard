@@ -1,5 +1,7 @@
 # Drive Dashboard RC7 performance checks
 
+> Archived test report. Features and test commands refer to this release. See the [current dashboard](../../README.md) and [version history](../README.md).
+
 Both signed releases were tested on one disposable Android 9 Google APIs ARM64 emulator with 2,048 MB RAM, two virtual CPUs, 1024 × 600 at 160 dpi and software graphics. Each pass tested RC6 first, then installed RC7 over it. All readings are from the replacement emulator. An earlier run was discarded after an emulator storage error.
 
 ## Median results

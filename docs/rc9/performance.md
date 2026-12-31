@@ -1,5 +1,7 @@
 # RC9 on Android 9 with 2 GB of RAM
 
+> Archived test report. Features and test commands refer to this release. See the [current dashboard](../../README.md) and [version history](../README.md).
+
 RC9 addresses drawer and theme reliability. Both builds stayed near 21 MiB on the dashboard. Android launch times were close, and returning from another app depended on which app was in front.
 
 ## Median measurements

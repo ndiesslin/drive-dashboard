@@ -1,48 +1,62 @@
 DRIVE DASHBOARD 1.0 RC12
-Android 9 landscape • local.drive.dashboard
+Android 9 (API 28) • Landscape • local.drive.dashboard • Version code 21
 
-Install while parked
-1. Note your factory Home app and how to reopen it. Keep it installed.
-2. Copy Drive-Dashboard-1.0-rc12.apk to USB, open it in the head unit file manager and choose Install or Update. Use the same signer to keep your pins. If Android asks, allow installation from that file manager and revoke it afterward. Do not bypass device-management restrictions.
-3. Open Drive Dashboard from the app drawer. Choose Just once if a Home chooser appears. The dock works without location or notification access.
-4. Test the dial at a low speaker volume. Try one + and one −, drag along the ring, and tap VOL to mute. Confirm actual sound changes. Android's media stream can be independent of the factory amplifier or radio.
-5. Verify factory reverse camera, steering-wheel controls, radio and calls, then ignition sleep and wake before selecting a permanent default. Check the factory controls again after selecting Home.
-6. If those checks pass, Settings > Home app opens Android's default launcher settings. Some head units fix this selection. To switch back, use the same screen or Android Settings > Apps & notifications > Default apps > Home app, and select your factory launcher. Restore the previous Home before uninstalling under Android Settings > Apps > Drive Dashboard.
+File    Drive-Dashboard-1.0-rc12.apk
+Size    41,330 bytes (41.33 KB)
+SHA-256 875bf234698a0c09112ea7203366e3b19307f9cbff2b763257476d599e287c93
 
-Dashboard
-• New installs start with four empty slots. Tap Pin to select an installed app. Hold any pinned tile to replace it or clear it. Apps opens the grid.
-• Tap the speed or Settings > GPS to enable location. Test outdoors. A dash means no recent usable speed reading. Speed is supplementary. Use the vehicle's instruments.
-• Tap Settings or swipe down from the top bar. Brightness applies to this app only. The light/dark button switches to manual mode. Settings > Preferences > Display mode lets you set two local times for automatic switching. The two times can span midnight.
-• Preferences also supports a right-hand layout, clock format, low memory mode, a preferred navigation app and a startup app. Low memory mode checks media, volume and theme every 30 seconds instead of 15 between Android events. Speed still responds to incoming GPS fixes. Startup opens one selected app five seconds after Home starts on a new boot. Touch to cancel. This does not trigger on every wake.
-• Settings > Media & route opens an Android permission screen. Notification access can expose all notifications. Enable only if comfortable. The launcher shows Android media-session data and navigation-category notification text. Allow notifications in your navigation app, start directions, then return Home. Arrows require recognized English directions. Some apps provide no summary, no distance or no media controls. Verify instructions in your navigation app. This is not a routing engine. No video plays on the dashboard.
-• Settings > Preferences > Background GPS > Start keeps the GPS receiver active for up to 12 hours while Zlink or another app is in front. If prompted, grant location access and repeat the step. Stop from Preferences or the notification. Stop before leaving the vehicle to save power. The session does not restart after reboot. No trip recording or route history is needed for speed. This setting does not send location to Zlink.
+INSTALL OR UPDATE WHILE PARKED
 
-This is a release candidate for testing on the target device. Emulator results cannot verify proprietary radio, amplifier, CAN bus, camera, Bluetooth or ignition behavior.
+1. Note the name of your factory Home app and how to reopen it. Keep it installed.
+2. Copy the APK to USB and open it in the head unit's file manager. Choose Install or Update. If Android asks, allow installation from that file manager and revoke the allowance afterward.
+3. For an RC11 upgrade, install the update directly to keep pins, preferences and skip labels. If Android offers only Uninstall or reports a signature conflict, cancel and check that you have the original signed update.
+4. Launch Drive Dashboard from the app drawer. Choose Just once if a Home chooser appears. Test the dashboard and factory controls below before choosing a permanent default.
+5. To set Drive Dashboard as Home, tap Settings > Home app. Some head units lock this selection. Recheck factory controls after changing Home.
 
-RC12 upgrade and checks (parked)
-• Install over RC11 without uninstalling. The update keeps your pins and display preferences. If Android offers only Uninstall, cancel and verify the app and signing key.
-• Phone / Zlink now uses one center button. On the dashboard, pause a playing podcast and look for the Play triangle. Tap it to resume and look for the Pause bars. Check that each tap changes the audio only once.
-• Check the clock above the speed dial. A swipe across the digits leaves the speed visible. The volume ring works as before.
-• Tap Apps twice quickly. A single grid should open, and Back should close it. Leave the grid open during a day/night switch to check icon and label contrast. Leaving Home closes the grid.
-• Try your pinned shortcuts, then press Home after each one. Check the four names and the current media controls. With cached names, the app waits about 0.8 seconds before checking the pins in the background on startup. Taps still check availability immediately.
-• The launcher skips its entry animation. Android’s system animation settings are unchanged.
-• The first launch after upgrading may briefly show Pin while the launcher reads app names. On later launches, the four names are available immediately. Changing a pin, updating the app or changing language triggers a refresh. If you uninstall a pinned app, the slot shows Pin and can reconnect if that same launcher activity is reinstalled.
-• Speed readings require a GPS fix within 60 meters and no older than five seconds. Losing GPS clears the speed display. The launcher can show zero when stationary.
-• While using a podcast through Zlink, try Play and Pause. Confirm the track title and playback state change when the connected player reports them. Change volume with the physical buttons and check that the ring follows the Android media volume.
-• Use the headlight calibration steps below and confirm that switching your lights changes the theme. If the Android signal remains unchanged, use a schedule.
+RETURN TO THE FACTORY LAUNCHER
 
-Hardware compatibility checks (parked)
-• Settings > Preferences > Display mode > Follow Android. This tracks Android's day/night configuration, not screen brightness. The unit must expose headlight state through that configuration. The quick light/dark override switches to manual mode. Schedule remains available.
+Open Settings > Home app, or Android Settings > Apps & notifications > Default apps > Home app. Select the factory launcher and press Home to check it opens. Switch back before uninstalling Drive Dashboard. Uninstalling removes local settings and pins.
 
-Headlight setup
-• While parked open Settings > Preferences > Display mode > Headlights · calibrate. Switch lights off, wait for the display to settle, tap Record off, then switch them on, wait, and tap Record on. Confirm Use signal if the result makes sense. Check the theme with lights off and on again.
-• Android night mode takes priority during calibration. If only Android brightness changes, the launcher can infer the theme from those two values. Other brightness adjustments may then change themes too. If neither signal changes, use Schedule. The quick Light/Dark button switches to manual. Brightness calibration stays on this device.
+SET UP THE DASHBOARD
 
-Podcast controls
-• While playing Apple Podcasts through Zlink, hold either media arrow, select Phone / Zlink and match the two labels to the skip times on your phone. The arrows still send previous and next. Your phone decides how far to skip. Tap the center button to play or pause. Hold it to send a single media toggle if the normal tap fails.
-• The icon shows the next action. A combined play/pause icon means the dashboard has no usable playback state yet. The first tap sends one toggle and uses Android audio activity to estimate the result. EST. means the dashboard is relying on your last command. The estimate can be wrong if the player ignores the command or if you use your phone or steering wheel and Zlink sends no update.
-• Check the heading when pausing from your phone. A confirmed state clears EST. The launcher cannot recover an episode title that the bridge does not share.
-• Hold an arrow and choose Automatic to restore the standard controls. Compatible Android podcast players can seek by time. Selections apply per player, with a separate setting when Android reports no session.
+• Top Settings opens the dashboard's quick settings. Swiping down from the top bar opens the same panel. A Settings shortcut pinned in the bottom dock opens Android system settings.
+• Fresh installs have four empty slots. Tap Pin to choose an installed app. Hold a tile to replace it or choose Clear slot. Apps opens the full grid. A missing app may display Pin until you reinstall it or assign a new one.
+• Tap the speed dial or Settings > GPS to grant location access and enable GPS. Check reception outdoors. The dial needs a speed reading no more than five seconds old with reported accuracy within 60 meters. A dash means no usable reading. Zero is a valid stationary reading. Use the vehicle's instruments for driving.
+• Under Settings, tap Use km/h or Use mph to switch units. Under Preferences, choose Driver side or Clock to change the layout or time format.
+• The launcher works without notification access. To show playback and directions, open Settings > Media & route and follow the prompt. Android grants broad access to notifications. Enable it only if comfortable. The launcher uses active media sessions and navigation notifications locally.
 
-Android active stream volume
-While parked and not on a call, play a quiet track in an Android app. Try one minus, one plus and a short drag in each direction. This mode deliberately skips the Android volume popup. Android chooses the stream, which can include a call. The dashboard VOL readout and mute control still refer to media. The factory radio or amplifier may be separate. If Android reports fixed volume, use the physical controls. Report whether VOL changes and whether the sound changes for each source.
+PODCASTS AND ZLINK
+
+1. Start a podcast on the phone through Zlink and return to the dashboard. Hold either media arrow. Select Phone / Zlink and choose the back and forward labels that match your phone. Each can show 10, 15, 30, 45 or 60 seconds.
+2. The arrows send previous and next commands. The phone controls the actual intervals. The launcher can display only the title or other details the bridge provides.
+3. The center button shows the next action. Tap Ⅱ to pause and look for ▶. Tap ▶ to resume and look for Ⅱ. Check that each tap changes the audio once.
+4. A combined ▶Ⅱ means the state is unknown. A tap sends one toggle. Holding the center button also sends a single toggle if your bridge ignores a regular tap.
+5. EST. marks an estimate based on the last command. With no initial state, Android audio activity helps estimate the result. A player update can confirm or correct the estimate. Try pausing from the phone and steering wheel while parked. The icon can fall out of sync if Zlink sends no update.
+6. Hold an arrow and choose Automatic to restore standard controls. Compatible Android podcast players can seek by time. The launcher keeps modes and labels per player, with separate settings when Android exposes no media session.
+
+VOLUME AND FACTORY CONTROLS
+
+• At low volume and outside a call, play a quiet track. Tap − and +, drag the ring a short distance in each direction and tap VOL to mute or restore media. Check sound as well as the readout.
+• Android selects the stream for wheel and button changes. The VOL readout and mute use media volume. A factory amplifier, radio or call may use a different audio path. Check the physical buttons too.
+• Verify reverse camera, steering-wheel controls, radio, calls and ignition sleep/wake. The emulator cannot verify those features on your head unit.
+
+NAVIGATION AND GPS
+
+• Start directions in your navigation app, allow its notifications and return Home. Tap the route panel to reopen the route when supported. Choose a preferred app under Settings > Preferences > Navigation app.
+• Direction arrows recognize English instructions including turn left, turn right and exit right. Some apps omit distance, ETA or the whole direction. Check the navigation app for the full route.
+• To start an optional session, tap Settings > Preferences > Background GPS > Start. If asked, grant location access, then repeat the step. Keep GPS and notifications enabled. This keeps the receiver active while Zlink or another app is in front so the dial can use a fresh reading when you return.
+• Stop from Preferences or the ongoing notification before leaving the vehicle to save power. The session has a 12-hour timeout and ends when GPS is disabled or the process restarts. It does not resume at boot. Foreground speed still works after you stop the session.
+• Drive Dashboard saves no route or trip totals and does not send location to Zlink. Older trip totals remain unused on an upgrade.
+
+LIGHT, DARK AND HEADLIGHT MODES
+
+• Settings > Brightness adjusts the dashboard only. Use system restores Android brightness. The quick Light mode or Dark mode button switches to manual mode.
+• Open Settings > Preferences > Display mode to choose Light, Dark, Schedule, Follow Android or Headlights · calibrate. Schedule takes two distinct local times and can span midnight. Follow Android uses the system day/night signal.
+• For calibration, park, switch the headlights off and wait for the display to settle. Tap Record off. Switch the lights on, wait and tap Record on. Leave brightness controls alone during both steps. Review the result and choose Use signal if appropriate. Verify both directions.
+• Calibration prefers a change from Android day to night. If only system brightness changes, other brightness adjustments can also trigger a theme change. Use Schedule if the unit hides both signals.
+
+OTHER PREFERENCES
+
+• Startup app opens a chosen app five seconds after Home starts on a new boot. Touch the dashboard during the countdown to cancel. This does not run on every wake. Choose Disable in the startup picker to turn it off.
+• Low memory mode extends fallback checks for media, volume and display changes from 15 to 30 seconds. Incoming GPS and media updates still refresh the dashboard.
+• Wi-Fi and Bluetooth shortcuts open Android settings. The launcher requests no internet or Bluetooth permissions. Other apps may need a connection.

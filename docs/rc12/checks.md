@@ -23,3 +23,20 @@ The estimate is kept in memory. The dashboard cannot confirm a key that the brid
 RC12 is version code 21. The signed package is 41,330 bytes, the same size as RC11. No permissions were added.
 
 SHA-256 is `875bf234698a0c09112ea7203366e3b19307f9cbff2b763257476d599e287c93`.
+
+## APK size comparison
+
+Drive Dashboard RC12 was **second smallest among these six Android car launchers** by APK file size. Car Lite was 2,683 bytes smaller. The next larger APK, Kesh Car, was about 9.1 times the size of RC12.
+
+| Launcher and version | APK filename | Bytes |
+|---|---|---:|
+| [Car Lite 3.2](https://github.com/madhav669/car-lite/releases/tag/v3.2) | CarLite.apk | 38,647 |
+| **[Drive Dashboard 1.0 RC12](#package)** | **Drive-Dashboard-1.0-rc12.apk** | **41,330** |
+| [Kesh Car 1.2.0](https://github.com/Kesh-2k/kesh-car-launcher/releases/tag/v1.2.0) | kesh-car-1.2.0.apk | 376,802 |
+| [CarDash 4.21](https://github.com/ox1d3x3/cardash/releases/tag/v4.21) | CarDash-v4.21.apk | 747,729 |
+| [Dashline 0.3.3](https://github.com/metehankaygsz/dashline/releases/tag/v0.3.3) | dashline-v0.3.3.apk | 1,323,203 |
+| [LiteDash 1.15.24](https://github.com/IrvingGuerra/litedash/releases/tag/v1.15.24) | litedash-1.15.24.apk | 2,832,677 |
+
+Checked December 31, 2026. We measured the signed Drive Dashboard APK directly and used GitHub's release asset byte counts for five other projects that provide standalone APKs. The table identifies the specific versions and files so the comparison can be repeated. One decimal KB is 1,000 bytes.
+
+The launchers offer different features. This sample measures download size only. Installed storage, RAM, battery use and launch time require separate tests. The [RC10 and RC11 benchmark](../rc11/performance.md) covers earlier Drive Dashboard builds on a 2 GB emulator.

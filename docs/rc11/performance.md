@@ -1,5 +1,7 @@
 # RC11 on Android 9 with 2 GB of RAM
 
+> Archived test report. Features and test commands refer to this release. See the [current dashboard](../../README.md) and [version history](../README.md).
+
 ![RC11 with simulated speed, navigation and podcast playback](dashboard.png)
 
 RC11 saves 12,481 bytes (23.2%) on the signed APK. The two builds were close in memory use and the time to a populated screen. The launch median fell by 11.5 ms, with overlapping individual timings.

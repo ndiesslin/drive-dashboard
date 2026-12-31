@@ -1,5 +1,7 @@
 # Android 9 visual check, version 0.2
 
+> Archived test report. Features and test commands refer to this release. See the [current dashboard](../../README.md) and [version history](../README.md).
+
 ![Emulator capture](v02.png)
 
 Google APIs ARM64 API 28, 1024 × 600, 160 dpi, 2048 MB, two cores. Installed 0.1 on a fresh emulator and pinned Maps, Play Music, Phone and Files. Updated in place with the same signing key. All four pins survived. One foreground PSS sample was 25,389 KiB.
