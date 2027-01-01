@@ -1,6 +1,6 @@
 # Drive Dashboard documentation
 
-[Current dashboard](../README.md) · [Install and test](../Install-and-test.txt) · [Build instructions](DEVELOPMENT.md) · [RC12 checks and APK sizes](rc12/checks.md)
+[Current dashboard](../README.md) · [MIT license](../LICENSE) · [Install and test](../Install-and-test.txt) · [Build instructions](DEVELOPMENT.md) · [RC12 checks and APK sizes](rc12/checks.md)
 
 ## Release history
 

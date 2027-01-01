@@ -40,7 +40,15 @@ VOLUME AND FACTORY CONTROLS
 • Android selects the stream for wheel and button changes. The VOL readout and mute use media volume. A factory amplifier, radio or call may use a different audio path. Check the physical buttons too.
 • Verify reverse camera, steering-wheel controls, radio, calls and ignition sleep/wake. The emulator cannot verify those features on your head unit.
 
-NAVIGATION AND GPS
+GPS TROUBLESHOOTING
+
+• Park outdoors with the dashboard visible. The dial reads the head unit’s own GPS. Navigation on a phone through Zlink can work independently.
+• Enable GPS means Drive Dashboard needs location permission. Tap the dial and allow access.
+• Waiting for GPS means no usable speed has arrived recently. Tap the dial to check that Android Location is on. Check satellite reception on the head unit if it has a GPS status screen.
+• Android can supply a position without speed. The dial requires a speed value, accuracy within 60 meters and a reading no older than five seconds. Five seconds is the freshness limit. There is no five-second deadline to acquire a first fix.
+• A stationary reading of 0 with GPS underneath indicates the dial has received speed. Background GPS is optional.
+
+NAVIGATION AND BACKGROUND GPS
 
 • Start directions in your navigation app, allow its notifications and return Home. Tap the route panel to reopen the route when supported. Choose a preferred app under Settings > Preferences > Navigation app.
 • Direction arrows recognize English instructions including turn left, turn right and exit right. Some apps omit distance, ETA or the whole direction. Check the navigation app for the full route.

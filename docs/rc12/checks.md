@@ -40,3 +40,13 @@ Drive Dashboard RC12 was **second smallest among these six Android car launchers
 Checked December 31, 2026. We measured the signed Drive Dashboard APK directly and used GitHub's release asset byte counts for five other projects that provide standalone APKs. The table identifies the specific versions and files so the comparison can be repeated. One decimal KB is 1,000 bytes.
 
 The launchers offer different features. This sample measures download size only. Installed storage, RAM, battery use and launch time require separate tests. The [RC10 and RC11 benchmark](../rc11/performance.md) covers earlier Drive Dashboard builds on a 2 GB emulator.
+
+## GPS checks for RC12
+
+The signed RC12 build passed `python3 tests/gps_emulator.py` on Android 9 with 2 GB of RAM. It displayed movement and zero, recovered after GPS was disabled and re-enabled, and kept an optional GPS session active while another app was open. Stopping the session left foreground speed working.
+
+On the same disposable emulator we also revoked location access, tapped the dial and granted access again. Speed returned after a new fix. We repeated the check after screen sleep and wake, and after a cold start with the GPS provider disabled and then enabled.
+
+A separate test fixture supplied an accurate position with no speed, a zero speed, a moving speed and a reading with 90 m accuracy. RC12 showed **Waiting for GPS** for the position without speed. A valid zero displayed **0 GPS**. Once the last valid speed expired, a 90 m reading left the dash in place. A fresh, accurate moving speed restored the dial. The fixture is separate from the distributed app.
+
+RC12 uses the head unit’s Android GPS provider. The five-second limit applies to the age of each reading. The app continues listening while the dashboard is active. These checks exercise software behavior only. Satellite reception, time to first fix and vehicle ignition sleep require a physical head unit.
